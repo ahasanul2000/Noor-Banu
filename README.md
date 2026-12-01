@@ -1,86 +1,119 @@
-# Noor Banu — Next.js + PostgreSQL
+# Noor Banu
 
-The whole store in one Next.js app: the storefront, its API (`src/app/api`) and the admin panel (`/admin`).
-Data lives in PostgreSQL through Prisma. Payment is Cash on Delivery.
+The store is two apps in one repository:
 
-This replaces the earlier Laravel backend and separate frontend (in the `lily_crown` repository).
-The API has the same endpoints and JSON as the Laravel one.
+| Folder | What | Local URL |
+|---|---|---|
+| `frontend/` | Storefront and admin panel (`/admin`), Next.js. Has no database access; all data comes from the API. | http://localhost:3000 |
+| `backend/` | API (`/api/*`), PostgreSQL through Prisma, image uploads, tests. | http://localhost:4000 |
+
+The frontend forwards `/api/*` and `/uploads/*` to the backend (`rewrites` in `frontend/next.config.js`),
+so the browser only ever talks to the frontend's domain and the admin sign-in cookie stays there.
+Server-rendered pages call the backend directly at `BACKEND_URL`.
+
+Payment is Cash on Delivery. The API has the same endpoints and JSON as the earlier Laravel backend
+(in the `lily_crown` repository), which this replaces.
 
 ## Run it locally
 
 Needs Node 20+ and PostgreSQL (e.g. Postgres.app).
 
 ```bash
+# backend
+cd backend
 cp .env.example .env              # then set DATABASE_URL and SESSION_SECRET
 npm install
 npx prisma migrate deploy         # create the tables
-npm run db:import-laravel         # optional: copy data + images from the old Laravel store
+npm run db:seed-demo              # optional: demo products, customers and orders
+npm run dev                       # http://localhost:4000
+
+# frontend (second terminal)
+cd frontend
+cp .env.example .env              # BACKEND_URL=http://localhost:4000
+npm install
 npm run dev                       # http://localhost:3000  (admin: /admin)
 ```
 
-`npm run db:seed-demo` adds demo products, blog posts, customers and a month of orders for showing the store
-(runs once per database; demo customers sign in with password `demo1234`).
+From the repository root, `npm run install:all` installs both and `npm run dev` starts both.
 
-`npm run db:import-laravel` reads `../backend_lily_crown/database/database.sqlite` and
-`../backend_lily_crown/storage/app/public` by default (pass other paths as arguments:
-`node scripts/import-laravel.mjs <database.sqlite> <storage/app/public>`).
-It empties the tables first, so only run it on a fresh database.
-Old Laravel passwords keep working.
+`npm run db:seed-demo` (in `backend/`) runs once per database; demo customers sign in with password `demo1234`.
+
+`npm run db:import-laravel` (in `backend/`) copies data and images from the old Laravel store. It reads
+`../../backend_lily_crown/database/database.sqlite` and `../../backend_lily_crown/storage/app/public`
+by default (pass other paths as arguments: `node scripts/import-laravel.mjs <database.sqlite> <storage/app/public>`).
+It empties the tables first, so only run it on a fresh database. Old Laravel passwords keep working.
 
 There is no sign-up for staff. Accounts with `is_admin = true` in the `users` table can use `/admin`.
 
 ## Tests
 
-The tests call a running server and reset its database, so they use a separate database whose name must contain `test`:
+The tests (in `backend/`) call a running backend and reset its database, so they use a separate
+database whose name must contain `test`:
 
 ```bash
+cd backend
 createdb noor_banu_test           # once
 npm run test:db                   # migrate it
-npm run test:server               # terminal 1: server on :3002 using noor_banu_test
+npm run test:server               # terminal 1: backend on :3002 using noor_banu_test
 npm test                          # terminal 2
 ```
 
 ## Deploy to Vercel
 
+Create **two Vercel projects** from this repository, one per folder.
+
+**Backend project** (Root Directory: `backend`)
+
 1. **Database:** create a PostgreSQL database, for example Neon (Vercel → Storage → Neon) or Supabase.
-   Copy its connection string.
-2. **Images:** in Vercel → Storage, create a **Blob** store and connect it to the project. This adds
+2. **Images:** in Vercel → Storage, create a **Blob** store and connect it to this project. This adds
    `BLOB_READ_WRITE_TOKEN`. Admin uploads go there, because Vercel's own disk is read-only.
-3. **Project:** import the GitHub repo into Vercel and set **Root Directory** to `noor_banu_next`.
-4. **Environment variables:**
+3. **Environment variables:**
    - `DATABASE_URL`: the connection string from step 1
    - `SESSION_SECRET`: any long random string
-   - `NEXT_PUBLIC_SITE_URL`: your site address, e.g. `https://noorbanu.com`
+   - `FRONTEND_URL`: the shop's address, e.g. `https://noorbanu.com` (comma-separate several)
    - `BLOB_READ_WRITE_TOKEN`: added by step 2
-5. **Create the tables** once, from your computer, against the online database:
+4. **Create the tables** once, from your computer, against the online database:
    ```bash
+   cd backend
    DATABASE_URL="<online url>" npx prisma migrate deploy
    DATABASE_URL="<online url>" npm run db:import-laravel   # optional: copy the current data
    ```
    Run `migrate deploy` again after any future schema change.
-6. Deploy. Sign in at `https://<your-site>/admin`.
 
-**Images from the import.** The import copies old images into `public/uploads`, which is not in git.
+**Frontend project** (Root Directory: `frontend`)
+
+- `BACKEND_URL`: the backend project's address, e.g. `https://noor-banu-api.vercel.app`
+- `NEXT_PUBLIC_SITE_URL`: the shop's address, e.g. `https://noorbanu.com`
+
+Point the shop's domain at the frontend project and sign in at `https://<your-site>/admin`.
+
+**Images from the import.** The import copies old images into `backend/public/uploads`, which is not in git.
 Move them to Blob and point the online database at them:
 ```bash
+cd backend
 DATABASE_URL="<online url>" BLOB_READ_WRITE_TOKEN="<token>" npm run db:images-to-blob
 ```
 
-Server functions run in Singapore (`vercel.json`), next to the Neon database, which is close to
+Both projects run in Singapore (`vercel.json`), next to the Neon database, which is close to
 both Bangladesh and Australia.
 
 ## Where things are
 
 | Path | What |
 |---|---|
-| `prisma/schema.prisma` | Database tables |
-| `src/app/(store)` | Storefront pages |
-| `src/app/api` | Public API (products, checkout, orders, accounts) |
-| `src/app/api/admin` | Admin API (login, uploads, editors, order updates) |
-| `src/app/admin` | Admin panel pages |
-| `src/lib/server` | Server logic: checkout pricing, stock, coupons, auth, rate limits |
-| `src/lib/admin/resources.js` | Fields and columns of each admin editor |
-| `scripts/import-laravel.mjs` | One-off import from the Laravel SQLite database |
+| `backend/prisma/schema.prisma` | Database tables |
+| `backend/src/app/api` | Public API (products, checkout, orders, accounts) |
+| `backend/src/app/api/admin` | Admin API (login, dashboard, lists, editors, order updates, uploads) |
+| `backend/src/lib/server` | Server logic: checkout pricing, stock, coupons, auth, rate limits |
+| `backend/scripts/` | Laravel import, demo seed, move images to Blob |
+| `frontend/src/app/(store)` | Storefront pages |
+| `frontend/src/app/admin` | Admin panel pages |
+| `frontend/src/lib/api.js` | Storefront API client |
+| `frontend/src/lib/adminApi.js` | Admin pages' server-side API client (passes the admin cookie on) |
+| `*/src/lib/admin/resources.js` | Fields and columns of each admin editor |
+| `*/src/lib/orderStatus.js` | Order and payment statuses |
+
+`resources.js`, `orderStatus.js` and `admin/format.js` exist in both apps. **Change both copies together.**
 
 ## Notes
 
