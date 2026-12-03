@@ -18,10 +18,10 @@ function cn(...inputs) {
 
 // Shown until the live category list arrives from the API (or if it fails).
 const FALLBACK_CATEGORIES = [
-    { name: "Jamdani", href: "/shop?category=jamdani", icon: "✨" },
-    { name: "Muslin", href: "/shop?category=muslin", icon: "🌬️" },
-    { name: "Silk", href: "/shop?category=silk", icon: "🧣" },
-    { name: "Kantha", href: "/shop?category=kantha", icon: "🧵" },
+    { name: "Sharara Sets", href: "/shop?category=sharara-sets", icon: "✦" },
+    { name: "Three Piece", href: "/shop?category=three-piece", icon: "✦" },
+    { name: "Lehengas", href: "/shop?category=lehengas", icon: "✦" },
+    { name: "Sarees", href: "/shop?category=sarees", icon: "✦" },
 ];
 
 export function Navbar() {
@@ -114,19 +114,19 @@ export function Navbar() {
         <nav
             ref={navRef}
             className={cn(
-                "fixed top-0 w-full z-[100] transition-all duration-500 min-h-[70px] md:min-h-[90px] flex flex-col items-center justify-center",
+                "fixed top-0 w-full z-[100] transition-all duration-500 flex flex-col items-center justify-center",
                 isScrolled ? "bg-white shadow-xl border-b border-heritage-gold/10" : "bg-white/80 backdrop-blur-sm"
             )}
         >
             {announcement && !isScrolled && (
-                <div className="w-full bg-emerald-royal text-muslin-cream text-[10px] md:text-[11px] tracking-[0.15em] uppercase text-center px-4 py-1.5 truncate">
+                <div className="w-full bg-emerald-royal text-muslin-cream text-[10px] md:text-[11px] tracking-[0.15em] uppercase text-center px-4 py-1 truncate">
                     {announcement}
                 </div>
             )}
             <div
                 className={cn(
                     "w-full max-w-[1600px] mx-auto px-3 md:px-10 transition-all duration-500",
-                    isScrolled ? "py-2 md:py-3" : announcement ? "py-2 md:py-4" : "py-4 md:py-6"
+                    isScrolled || announcement ? "py-1.5" : "py-2"
                 )}
             >
                 <div className="flex items-center justify-between relative">
@@ -142,7 +142,7 @@ export function Navbar() {
                                 {link.hasDropdown ? (
                                     <button
                                         onClick={() => setActiveDropdown(activeDropdown === link.name ? null : link.name)}
-                                        className="flex items-center gap-2 text-xs uppercase tracking-[0.2em] font-medium text-emerald-royal hover:text-heritage-gold transition-colors"
+                                        className="flex items-center gap-2 text-sm uppercase tracking-[0.08em] font-bold text-emerald-royal hover:text-heritage-gold transition-colors"
                                     >
                                         {link.icon && link.icon}
                                         {link.name}
@@ -151,7 +151,7 @@ export function Navbar() {
                                 ) : (
                                     <Link
                                         href={link.href}
-                                        className="text-xs uppercase tracking-[0.2em] font-medium text-emerald-royal hover:text-heritage-gold transition-colors"
+                                        className="text-sm uppercase tracking-[0.08em] font-bold text-emerald-royal hover:text-heritage-gold transition-colors"
                                     >
                                         {link.name}
                                     </Link>
@@ -231,19 +231,19 @@ export function Navbar() {
                     {/* Center: Logo */}
                     <div className="flex justify-center flex-shrink-0 mx-4 md:mx-8">
                         <Link href="/" aria-label="Noor Banu home" className="group flex flex-col items-center transition-transform duration-500 hover:scale-105">
-                            <span className="relative h-[34px] w-[34px] md:h-[46px] md:w-[46px] rounded-full shadow-[0_2px_10px_rgba(153,101,21,0.35)]">
+                            <span className="relative h-[30px] w-[30px] md:h-[36px] md:w-[36px] rounded-full shadow-[0_2px_10px_rgba(153,101,21,0.35)]">
                                 <Image
                                     src="/img/logo.png"
                                     alt=""
                                     fill
                                     priority
-                                    sizes="(max-width: 768px) 34px, 46px"
+                                    sizes="(max-width: 768px) 30px, 36px"
                                     className="object-contain"
                                 />
                             </span>
-                            <span className="mt-1.5 flex items-center gap-1.5 md:gap-2">
+                            <span className="mt-0.5 flex items-center gap-1.5 md:gap-2">
                                 <span className="brand-rule w-3 md:w-5" aria-hidden="true" />
-                                <span className="brand-wordmark text-[11px] md:text-[14px] pl-[0.28em] group-hover:[background-position:100%_0]">
+                                <span className="brand-wordmark brand-wordmark-dark text-[12px] md:text-[15px] pl-[0.28em] group-hover:[background-position:100%_0]">
                                     Noor Banu
                                 </span>
                                 <span className="brand-rule w-3 md:w-5 rotate-180" aria-hidden="true" />
@@ -258,7 +258,7 @@ export function Navbar() {
                                 <Link
                                     key={link.name}
                                     href={link.href}
-                                    className="text-xs uppercase tracking-[0.2em] font-medium text-emerald-royal hover:text-heritage-gold transition-colors relative group"
+                                    className="text-sm uppercase tracking-[0.08em] font-bold text-emerald-royal hover:text-heritage-gold transition-colors relative group"
                                 >
                                     {link.name}
                                     <div className="absolute -bottom-1 left-0 w-0 h-px bg-heritage-gold transition-all duration-500 group-hover:w-full"></div>
@@ -308,17 +308,17 @@ export function Navbar() {
                         {/* Auth Buttons (Desktop) */}
                         <div className="hidden xl:flex items-center space-x-3 ml-2 border-l border-emerald-royal/10 pl-4">
                             {user ? (
-                                <Link href="/account" className="flex items-center gap-2 text-xs font-medium text-emerald-royal hover:text-heritage-gold transition-colors" title="My account">
+                                <Link href="/account" className="flex items-center gap-2 text-sm font-bold text-emerald-royal hover:text-heritage-gold transition-colors" title="My account">
                                     <UserRound size={18} aria-hidden="true" />
                                     <span className="max-w-[90px] truncate">{user.name.split(" ")[0]}</span>
                                 </Link>
                             ) : (
                                 <>
-                                    <Link href="/login" className="text-xs font-medium text-emerald-royal hover:text-heritage-gold transition-colors">
+                                    <Link href="/login" className="text-sm font-bold text-emerald-royal hover:text-heritage-gold transition-colors">
                                         Login
                                     </Link>
                                     <span className="text-xs text-emerald-royal/30">|</span>
-                                    <Link href="/register" className="text-xs font-medium text-emerald-royal hover:text-heritage-gold transition-colors">
+                                    <Link href="/register" className="text-sm font-bold text-emerald-royal hover:text-heritage-gold transition-colors">
                                         Register
                                     </Link>
                                 </>
