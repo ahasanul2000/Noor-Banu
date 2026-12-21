@@ -20,14 +20,14 @@ const STEPS = [
     { status: "shipped", label: "Shipped", icon: Truck },
     { status: "delivered", label: "Delivered", icon: Home },
 ];
-const AREA_LABELS = { inside_dhaka: "Inside Dhaka", outside_dhaka: "Outside Dhaka" };
+const AREA_LABELS = { inside_dhaka: "Metro", outside_dhaka: "Regional" };
 
 const inputClass = "w-full bg-white border border-emerald-royal/20 px-4 py-3.5 text-base md:text-sm text-emerald-royal outline-none focus:border-heritage-gold focus:ring-1 focus:ring-heritage-gold/40 placeholder:text-emerald-royal/30";
 
 function formatDate(iso) {
     if (!iso) return "";
     try {
-        return new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Dhaka" }).format(new Date(iso));
+        return new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeStyle: "short", timeZone: "Australia/Sydney" }).format(new Date(iso));
     } catch {
         return iso;
     }

@@ -100,7 +100,7 @@ export const RESOURCES = {
         ],
         fields: [
             { name: "code", label: "Code", type: "text", required: true, max: 50, pattern: "^[A-Za-z0-9_-]+$", hint: "Customers type this at checkout, e.g. EID20. Saved in capitals." },
-            { name: "type", label: "Type", type: "select", required: true, half: true, default: "percent", options: { percent: "Percentage (%)", fixed: "Fixed amount (৳)" } },
+            { name: "type", label: "Type", type: "select", required: true, half: true, default: "percent", options: { percent: "Percentage (%)", fixed: "Fixed amount (A$)" } },
             { name: "value", label: "Discount value", type: "number", step: "0.01", required: true, min: 0.01, half: true },
             { name: "min_order_amount", label: "Minimum order amount", type: "money", min: 0, default: 0, half: true },
             { name: "max_discount", label: "Maximum discount", type: "money", min: 0, half: true, hint: "Optional cap for percentage coupons." },

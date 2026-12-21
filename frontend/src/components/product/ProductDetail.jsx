@@ -158,12 +158,12 @@ export function ProductDetail({ product }) {
                             </h1>
                             <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
                                 <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-                                    <p className={cn("text-3xl md:text-4xl font-bold", onSale ? "text-deep-maroon" : "text-emerald-royal")}>
+                                    <p className={cn("text-3xl md:text-4xl font-bold tabular-nums tracking-tight", onSale ? "text-deep-maroon" : "text-emerald-royal")}>
                                         {formatPrice(price)}
                                     </p>
                                     {onSale && (
                                         <>
-                                            <span className="text-lg text-emerald-royal/40 line-through">{formatPrice(original)}</span>
+                                            <span className="text-lg text-emerald-royal/40 line-through tabular-nums">{formatPrice(original)}</span>
                                             <span className="bg-deep-maroon text-white text-[10px] uppercase font-bold px-3 py-1 rounded-full tracking-widest">
                                                 Save {percentOff}%
                                             </span>

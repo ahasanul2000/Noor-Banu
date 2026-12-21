@@ -337,8 +337,8 @@ function CheckoutForm({ onPlaced }) {
                             </legend>
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                                 {[
-                                    { value: "inside_dhaka", label: "Inside Dhaka", charge: insideCharge, eta: "1–3 days" },
-                                    { value: "outside_dhaka", label: "Outside Dhaka", charge: outsideCharge, eta: "3–5 days" },
+                                    { value: "inside_dhaka", label: "Metro", charge: insideCharge, eta: "2–5 business days" },
+                                    { value: "outside_dhaka", label: "Regional", charge: outsideCharge, eta: "5–10 business days" },
                                 ].map((opt) => {
                                     const checked = form.shipping_area === opt.value;
                                     return (

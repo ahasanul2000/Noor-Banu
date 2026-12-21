@@ -1,8 +1,9 @@
-// Formatting shared by admin screens. The shop runs in Bangladesh, so dates show Dhaka time.
-export const TIME_ZONE = "Asia/Dhaka";
+// Formatting shared by admin screens. The shop runs in Australia, so dates show Sydney time.
+export const TIME_ZONE = "Australia/Sydney";
 
+// Money in Australian dollars. (Export name kept as `taka` to avoid touching every import.)
 export const taka = (n) =>
-    n === null || n === undefined || n === "" ? "—" : `৳ ${Number(n).toLocaleString("en-US", { maximumFractionDigits: 0 })}`;
+    n === null || n === undefined || n === "" ? "—" : `A$${Number(n).toLocaleString("en-AU", { maximumFractionDigits: 0 })}`;
 
 export const dateTime = (v) =>
     v

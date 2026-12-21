@@ -20,6 +20,6 @@ export const PAYMENT_STATUSES = {
 export const RESTOCKED_STATUSES = ["cancelled", "returned"];
 
 export const SHIPPING_AREAS = {
-    inside_dhaka: "Inside Dhaka",
-    outside_dhaka: "Outside Dhaka",
+    inside_dhaka: "Metro",
+    outside_dhaka: "Regional",
 };

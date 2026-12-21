@@ -11,7 +11,7 @@ import { Footer } from "@/components/layout/Footer";
 import { useStore } from "@/context/StoreContext";
 import { formatPrice, getOptimizedImage } from "@/lib/utils";
 
-const AREA_LABELS = { inside_dhaka: "Inside Dhaka", outside_dhaka: "Outside Dhaka" };
+const AREA_LABELS = { inside_dhaka: "Metro", outside_dhaka: "Regional" };
 
 function readLastOrder(orderNumber) {
     try {

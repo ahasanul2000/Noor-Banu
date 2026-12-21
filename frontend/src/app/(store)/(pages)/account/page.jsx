@@ -36,7 +36,7 @@ const firstErrors = (errors = {}) =>
 
 function formatDate(iso) {
     try {
-        return new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeZone: "Asia/Dhaka" }).format(new Date(iso));
+        return new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeZone: "Australia/Sydney" }).format(new Date(iso));
     } catch {
         return iso;
     }
@@ -187,8 +187,8 @@ function ProfileTab({ user }) {
                 <Field id="shipping_area" label="Delivery area" error={errors.shipping_area}>
                     <select id="shipping_area" value={form.shipping_area} onChange={setField("shipping_area")} className={inputClass}>
                         <option value="">Choose…</option>
-                        <option value="inside_dhaka">Inside Dhaka</option>
-                        <option value="outside_dhaka">Outside Dhaka</option>
+                        <option value="inside_dhaka">Metro</option>
+                        <option value="outside_dhaka">Regional</option>
                     </select>
                 </Field>
             </div>

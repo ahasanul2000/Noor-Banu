@@ -176,13 +176,13 @@ export function ProductCard({ product, index = 0, priority = false }) {
                         </span>
                         <div className="flex items-baseline flex-wrap gap-x-2">
                             <p className={cn(
-                                "font-serif text-base sm:text-lg md:text-xl font-medium tracking-tight",
+                                "text-base sm:text-lg md:text-xl font-bold tracking-tight tabular-nums",
                                 onSale ? "text-deep-maroon" : "text-emerald-royal"
                             )}>
                                 {formatPrice(price)}
                             </p>
                             {onSale && (
-                                <span className="text-[10px] sm:text-xs text-emerald-royal/40 line-through">{formatPrice(original)}</span>
+                                <span className="text-[10px] sm:text-xs text-emerald-royal/40 line-through tabular-nums">{formatPrice(original)}</span>
                             )}
                         </div>
                     </div>

@@ -12,8 +12,8 @@ export async function shippingCost(area, amount, client = prisma) {
     const threshold = Number(await getSetting("free_shipping_threshold", 0, client)) || 0;
     if (threshold > 0 && amount >= threshold) return 0;
     return area === "outside_dhaka"
-        ? Number(await getSetting("shipping_outside_dhaka", 130, client))
-        : Number(await getSetting("shipping_inside_dhaka", 70, client));
+        ? Number(await getSetting("shipping_outside_dhaka", 14.95, client))
+        : Number(await getSetting("shipping_inside_dhaka", 9.95, client));
 }
 
 /**

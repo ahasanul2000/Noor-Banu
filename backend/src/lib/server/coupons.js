@@ -1,6 +1,6 @@
 import { round2 } from "./serialize";
 
-const fmt = (n) => Number(n).toLocaleString("en-US", { maximumFractionDigits: 0 });
+const fmt = (n) => Number(n).toLocaleString("en-AU", { maximumFractionDigits: 0 });
 
 export const normaliseCode = (code) => String(code ?? "").trim().toUpperCase();
 
@@ -13,7 +13,7 @@ export function couponError(coupon, subtotal, now = new Date()) {
         return "This coupon has reached its usage limit.";
     }
     if (subtotal < Number(coupon.min_order_amount)) {
-        return `Minimum order amount for this coupon is ৳${fmt(coupon.min_order_amount)}.`;
+        return `Minimum order amount for this coupon is A$${fmt(coupon.min_order_amount)}.`;
     }
     return null;
 }

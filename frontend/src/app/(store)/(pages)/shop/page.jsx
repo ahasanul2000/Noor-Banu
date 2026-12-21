@@ -137,7 +137,7 @@ function FilterPanel({ filters, categories, onChange }) {
 
             {/* Price range */}
             <form onSubmit={submitPrice} key={`price-${filters.min_price}-${filters.max_price}`}>
-                <span className={labelClass}>Price (৳)</span>
+                <span className={labelClass}>Price (A$)</span>
                 <div className="flex items-center gap-2">
                     <input
                         name="min_price"

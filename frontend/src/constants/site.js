@@ -16,6 +16,6 @@ export const CONTACT_INFO = {
 };
 
 export const CURRENCY = {
-    symbol: '৳',
-    code: 'BDT',
+    symbol: 'A$',
+    code: 'AUD',
 };

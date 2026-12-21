@@ -10,14 +10,14 @@ export function cn(...classes) {
 }
 
 /**
- * Format price with currency (Bangladeshi grouping, e.g. ৳ 1,25,000)
+ * Format price with currency (Australian grouping, e.g. A$1,250.00)
  * @param {number} price - Price to format
- * @param {string} currency - Currency symbol (default: '৳')
+ * @param {string} currency - Currency symbol (default: 'A$')
  * @returns {string} Formatted price
  */
-export function formatPrice(price, currency = '৳') {
+export function formatPrice(price, currency = 'A$') {
     const amount = Number(price) || 0;
-    return `${currency} ${amount.toLocaleString('en-IN', { maximumFractionDigits: 2 })}`;
+    return `${currency}${amount.toLocaleString('en-AU', { maximumFractionDigits: 0 })}`;
 }
 
 /**

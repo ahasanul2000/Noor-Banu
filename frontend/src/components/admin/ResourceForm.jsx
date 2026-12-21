@@ -179,7 +179,7 @@ function Field({ field: f, id, value, onChange, invalid, options, folder, errors
         case "money":
             return (
                 <div className="relative">
-                    {f.type === "money" && <span className="absolute left-3 top-1/2 -translate-y-1/2 text-stone-400 text-sm">৳</span>}
+                    {f.type === "money" && <span className="absolute left-3 top-1/2 -translate-y-1/2 text-stone-400 text-sm">A$</span>}
                     <input
                         {...common}
                         className={`admin-input ${f.type === "money" ? "pl-7" : ""}`}
