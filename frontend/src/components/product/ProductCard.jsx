@@ -191,6 +191,30 @@ export function ProductCard({ product, index = 0, priority = false }) {
                         <span className="text-[9px] uppercase tracking-[0.3em] font-bold">Details &rarr;</span>
                     </div>
                 </div>
+
+                {/* Phones have no hover, so the action is always shown below the price. */}
+                {!soldOut && (
+                    <div className="md:hidden mt-3">
+                        {needsChoice ? (
+                            <Link
+                                href={href}
+                                className="block w-full text-center bg-emerald-royal text-white py-3 min-h-[44px] text-[10px] uppercase tracking-[0.2em] font-bold rounded-lg active:scale-95 transition"
+                                aria-label={`Choose size for ${product.name}`}
+                            >
+                                Choose Size
+                            </Link>
+                        ) : (
+                            <button
+                                type="button"
+                                onClick={() => addToCart(product)}
+                                className="w-full bg-emerald-royal text-white py-3 min-h-[44px] text-[10px] uppercase tracking-[0.2em] font-bold rounded-lg active:scale-95 transition"
+                                aria-label={`Add ${product.name} to bag`}
+                            >
+                                Add to Bag
+                            </button>
+                        )}
+                    </div>
+                )}
             </div>
         </motion.div>
     );
