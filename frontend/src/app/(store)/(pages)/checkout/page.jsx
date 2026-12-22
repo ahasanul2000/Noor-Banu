@@ -130,7 +130,12 @@ function CheckoutForm({ onPlaced }) {
     const [couponInput, setCouponInput] = useState("");
     const [appliedCoupon, setAppliedCoupon] = useState(null);
     // Payment: "cod" or (when Stripe is configured) "card".
-    const [paymentMethod, setPaymentMethod] = useState("cod");
+    const [chosenMethod, setPaymentMethod] = useState("cod");
+    // Admin → Settings → cod_enabled = "0" hides Cash on Delivery. Card needs a Stripe key.
+    const codEnabled = settings?.cod_enabled !== "0";
+    const cardEnabled = Boolean(stripePromise);
+    const paymentMethod = !codEnabled ? "card" : !cardEnabled ? "cod" : chosenMethod;
+    const noPaymentMethod = !codEnabled && !cardEnabled;
     const [cardClientSecret, setCardClientSecret] = useState(null);
     const [cardOrder, setCardOrder] = useState(null);
 
@@ -422,6 +427,12 @@ function CheckoutForm({ onPlaced }) {
                     <SectionTitle step={2}><span id="payment-heading">Payment</span></SectionTitle>
                     <fieldset className="space-y-3">
                         <legend className="sr-only">Payment method</legend>
+                        {noPaymentMethod && (
+                            <p className="text-sm text-deep-maroon border border-deep-maroon/20 bg-deep-maroon/5 p-4" role="alert">
+                                Online ordering is temporarily unavailable. Please contact us to place your order.
+                            </p>
+                        )}
+                        {codEnabled && (
                         <label htmlFor="payment_cod" className={cn("flex items-center gap-4 border p-4 min-h-[56px] cursor-pointer", paymentMethod === "cod" ? "border-heritage-gold bg-heritage-gold/5" : "border-emerald-royal/15")}>
                             <input id="payment_cod" type="radio" name="payment_method" value="cod" checked={paymentMethod === "cod"} onChange={() => setPaymentMethod("cod")} className="w-5 h-5 accent-emerald-royal" />
                             <Banknote size={24} className="text-heritage-gold shrink-0" aria-hidden="true" />
@@ -430,7 +441,8 @@ function CheckoutForm({ onPlaced }) {
                                 <span className="block text-xs text-emerald-royal/60">Pay when you receive your order.</span>
                             </span>
                         </label>
-                        {stripePromise && (
+                        )}
+                        {cardEnabled && (
                             <label htmlFor="payment_card" className={cn("flex items-center gap-4 border p-4 min-h-[56px] cursor-pointer", paymentMethod === "card" ? "border-heritage-gold bg-heritage-gold/5" : "border-emerald-royal/15")}>
                                 <input id="payment_card" type="radio" name="payment_method" value="card" checked={paymentMethod === "card"} onChange={() => setPaymentMethod("card")} className="w-5 h-5 accent-emerald-royal" />
                                 <Lock size={22} className="text-heritage-gold shrink-0" aria-hidden="true" />
@@ -570,7 +582,9 @@ function CheckoutForm({ onPlaced }) {
                             <dt>Total</dt>
                             <dd>{formatPrice(total)}</dd>
                         </div>
-                        <p className="text-[11px] text-emerald-royal/60 text-right">Pay in cash when your order arrives</p>
+                        <p className="text-[11px] text-emerald-royal/60 text-right">
+                            {paymentMethod === "card" ? "Pay securely by card" : "Pay in cash when your order arrives"}
+                        </p>
                     </dl>
 
                     {quoteMessage && (
@@ -591,7 +605,7 @@ function CheckoutForm({ onPlaced }) {
 
                     <button
                         type="submit"
-                        disabled={submitting || hasLineErrors}
+                        disabled={submitting || hasLineErrors || noPaymentMethod}
                         aria-busy={submitting}
                         className="mt-6 w-full py-4 min-h-[56px] bg-heritage-gold text-white uppercase tracking-widest text-xs font-bold hover:bg-emerald-royal transition-all shadow-lg flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-heritage-gold"
                     >
@@ -686,7 +700,7 @@ export default function CheckoutPage() {
 
             <div className="pt-nav pb-16 max-w-7xl mx-auto px-4 md:px-6">
                 <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="mb-8 text-center">
-                    <p className="text-[10px] uppercase tracking-[0.3em] font-bold text-heritage-gold mb-2">Secure Checkout · Cash on Delivery</p>
+                    <p className="text-[10px] uppercase tracking-[0.3em] font-bold text-heritage-gold mb-2">Secure Checkout</p>
                     <h1 className="text-3xl md:text-5xl font-serif text-emerald-royal">Checkout</h1>
                     {!placedOrder && hydrated && cartItems.length > 0 && (
                         <Link href="/cart" className="inline-flex items-center gap-1.5 mt-4 text-xs uppercase tracking-widest font-bold text-emerald-royal/60 hover:text-heritage-gold">

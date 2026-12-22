@@ -41,6 +41,13 @@ describe("Cash on Delivery with an Australian phone number", () => {
         assert.equal(row.payment_status, "unpaid");
     });
 
+    test("is refused when cod_enabled is 0", async () => {
+        await insert("site_settings", { key: "cod_enabled", value: "0" });
+        const res = await post("/api/orders", order());
+        assert.equal(res.status, 403);
+        assert.equal((await one("SELECT count(*)::int AS n FROM orders")).n, 0);
+    });
+
     test("still rejects an obviously invalid phone", async () => {
         const res = await post("/api/orders", order({ customer_phone: "abc" }));
         assert.equal(res.status, 422);

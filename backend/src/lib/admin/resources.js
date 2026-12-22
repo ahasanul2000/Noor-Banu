@@ -275,7 +275,7 @@ export const RESOURCES = {
         fields: [
             { name: "key", label: "Key", type: "text", required: true, max: 100, pattern: "^[a-z0-9_]+$", hint: "Lowercase letters, numbers and _ only, e.g. contact_phone." },
             { name: "type", label: "Type", type: "select", required: true, default: "text", options: { text: "Text", textarea: "Textarea", email: "Email", url: "URL", number: "Number" } },
-            { name: "value", label: "Value", type: "textarea", hint: "Checkout uses shipping_inside_dhaka, shipping_outside_dhaka and free_shipping_threshold (0 turns free delivery off)." },
+            { name: "value", label: "Value", type: "textarea", hint: "Checkout uses shipping_inside_dhaka (Metro), shipping_outside_dhaka (Regional) and free_shipping_threshold (0 turns free delivery off). cod_enabled = 0 hides Cash on Delivery." },
         ],
     },
 
