@@ -9,6 +9,8 @@
     "lint": "eslint"
   },
   "dependencies": {
+    "@stripe/react-stripe-js": "^8.0.1",
+    "@stripe/stripe-js": "^10.5.1",
     "clsx": "^2.1.1",
     "font-awesome": "^4.7.0",
     "framer-motion": "^12.29.2",

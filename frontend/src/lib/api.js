@@ -107,7 +107,7 @@ export async function requestApi(endpoint, { method = 'GET', body } = {}) {
             return { ok: false, status: response.status, data: null, message, errors: json.errors || {} };
         }
 
-        return { ok: true, status: response.status, data: json.data ?? json, meta: json.meta, token: json.token, message: json.message, errors: {} };
+        return { ok: true, status: response.status, data: json.data ?? json, meta: json.meta, token: json.token, message: json.message, client_secret: json.client_secret, errors: {} };
     } catch {
         return { ok: false, status: 0, data: null, message: 'Could not reach the store. Check your connection and try again.', errors: {} };
     }
@@ -147,6 +147,8 @@ export const api = {
     /** Server-calculated subtotal, discount, delivery charge and total for the bag. */
     quote: (body) => requestApi('checkout/quote', { method: 'POST', body }),
     placeOrder: (body) => requestApi('orders', { method: 'POST', body }),
+    /** Card checkout: creates the order and returns a Stripe client_secret to confirm payment. */
+    createPaymentIntent: (body) => requestApi('checkout/payment-intent', { method: 'POST', body }),
     trackOrder: (orderNumber, phone) => requestApi(`orders/track${toQuery({ order_number: orderNumber, phone })}`),
     // Customer accounts
     register: (body) => requestApi('auth/register', { method: 'POST', body }),

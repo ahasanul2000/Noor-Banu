@@ -12,12 +12,19 @@ import { Navbar } from "@/components/layout/Navbar";
 import { Footer } from "@/components/layout/Footer";
 import { useStore } from "@/context/StoreContext";
 import { useAuth } from "@/context/AuthContext";
+import { loadStripe } from "@stripe/stripe-js";
+import { Elements } from "@stripe/react-stripe-js";
 import { api } from "@/lib/api";
 import { cn, formatPrice, getOptimizedImage } from "@/lib/utils";
 import { toOrderItems, useCheckoutQuote } from "@/hooks/useCheckoutQuote";
+import { StripeCardForm } from "@/components/checkout/StripeCardForm";
+
+// Card payment is available only when a publishable key is configured.
+const STRIPE_PK = process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY;
+const stripePromise = STRIPE_PK ? loadStripe(STRIPE_PK) : null;
 
 const INFO_KEY = "noorbanu_checkout_info";
-const PHONE_RE = /^(\+?88)?01[3-9]\d{8}$/;
+const PHONE_RE = /^[+(]?[0-9][0-9\s\-()]{5,19}$/;
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const FIELD_ORDER = ["customer_name", "customer_phone", "customer_email", "shipping_address", "city", "shipping_area", "note"];
 
@@ -43,8 +50,8 @@ function validate(form) {
     const errors = {};
     if (!form.customer_name.trim()) errors.customer_name = "Please enter your full name.";
     const phone = normalisePhone(form.customer_phone);
-    if (!phone) errors.customer_phone = "Please enter your mobile number.";
-    else if (!PHONE_RE.test(phone)) errors.customer_phone = "Please enter a valid Bangladeshi mobile number (e.g. 01712345678).";
+    if (!phone) errors.customer_phone = "Please enter your phone number.";
+    else if (!PHONE_RE.test(phone)) errors.customer_phone = "Please enter a valid phone number.";
     if (form.customer_email.trim() && !EMAIL_RE.test(form.customer_email.trim())) errors.customer_email = "Please enter a valid email address.";
     if (!form.shipping_address.trim()) errors.shipping_address = "Please enter your full delivery address.";
     if (!form.city.trim()) errors.city = "Please enter your city or district.";
@@ -122,6 +129,10 @@ function CheckoutForm({ onPlaced }) {
     const [submitting, setSubmitting] = useState(false);
     const [couponInput, setCouponInput] = useState("");
     const [appliedCoupon, setAppliedCoupon] = useState(null);
+    // Payment: "cod" or (when Stripe is configured) "card".
+    const [paymentMethod, setPaymentMethod] = useState("cod");
+    const [cardClientSecret, setCardClientSecret] = useState(null);
+    const [cardOrder, setCardOrder] = useState(null);
 
     const { quote, loading, message: quoteMessage, lineErrors } = useCheckoutQuote({
         couponCode: appliedCoupon,
@@ -195,7 +206,9 @@ function CheckoutForm({ onPlaced }) {
             items: toOrderItems(cartItems),
         };
 
-        const res = await api.placeOrder(payload);
+        const res = paymentMethod === "card"
+            ? await api.createPaymentIntent(payload)
+            : await api.placeOrder(payload);
         if (!res.ok) {
             const fieldErrors = {};
             const general = [];
@@ -218,6 +231,15 @@ function CheckoutForm({ onPlaced }) {
         }
 
         saveInfo(payload);
+
+        if (paymentMethod === "card") {
+            // Order is created (unpaid); show the Stripe card form to confirm payment.
+            setCardOrder(res.data);
+            setCardClientSecret(res.client_secret);
+            setSubmitting(false);
+            return;
+        }
+
         onPlaced(res.data);
     };
 
@@ -398,18 +420,27 @@ function CheckoutForm({ onPlaced }) {
                 {/* Payment */}
                 <section className="bg-white p-6 md:p-8 shadow-md border border-heritage-gold/10" aria-labelledby="payment-heading">
                     <SectionTitle step={2}><span id="payment-heading">Payment</span></SectionTitle>
-                    <fieldset>
+                    <fieldset className="space-y-3">
                         <legend className="sr-only">Payment method</legend>
-                        <label htmlFor="payment_cod" className="flex items-center gap-4 border border-heritage-gold bg-heritage-gold/5 p-4 min-h-[56px]">
-                            <input id="payment_cod" type="radio" name="payment_method" value="cod" checked readOnly className="w-5 h-5 accent-emerald-royal" />
+                        <label htmlFor="payment_cod" className={cn("flex items-center gap-4 border p-4 min-h-[56px] cursor-pointer", paymentMethod === "cod" ? "border-heritage-gold bg-heritage-gold/5" : "border-emerald-royal/15")}>
+                            <input id="payment_cod" type="radio" name="payment_method" value="cod" checked={paymentMethod === "cod"} onChange={() => setPaymentMethod("cod")} className="w-5 h-5 accent-emerald-royal" />
                             <Banknote size={24} className="text-heritage-gold shrink-0" aria-hidden="true" />
                             <span>
                                 <span className="block text-sm font-bold text-emerald-royal">Cash on Delivery</span>
                                 <span className="block text-xs text-emerald-royal/60">Pay when you receive your order.</span>
                             </span>
                         </label>
+                        {stripePromise && (
+                            <label htmlFor="payment_card" className={cn("flex items-center gap-4 border p-4 min-h-[56px] cursor-pointer", paymentMethod === "card" ? "border-heritage-gold bg-heritage-gold/5" : "border-emerald-royal/15")}>
+                                <input id="payment_card" type="radio" name="payment_method" value="card" checked={paymentMethod === "card"} onChange={() => setPaymentMethod("card")} className="w-5 h-5 accent-emerald-royal" />
+                                <Lock size={22} className="text-heritage-gold shrink-0" aria-hidden="true" />
+                                <span>
+                                    <span className="block text-sm font-bold text-emerald-royal">Card (online)</span>
+                                    <span className="block text-xs text-emerald-royal/60">Pay securely by card. Powered by Stripe.</span>
+                                </span>
+                            </label>
+                        )}
                     </fieldset>
-                    <p className="mt-3 text-xs text-emerald-royal/50">Online payment options are coming soon.</p>
                 </section>
             </div>
 
@@ -566,11 +597,11 @@ function CheckoutForm({ onPlaced }) {
                     >
                         {submitting ? (
                             <>
-                                <Loader2 size={16} className="animate-spin" aria-hidden="true" /> Placing your order…
+                                <Loader2 size={16} className="animate-spin" aria-hidden="true" /> {paymentMethod === "card" ? "Starting payment…" : "Placing your order…"}
                             </>
                         ) : (
                             <>
-                                <Lock size={14} aria-hidden="true" /> Place Order · {formatPrice(total)}
+                                <Lock size={14} aria-hidden="true" /> {paymentMethod === "card" ? "Continue to payment" : "Place Order"} · {formatPrice(total)}
                             </>
                         )}
                     </button>
@@ -580,6 +611,26 @@ function CheckoutForm({ onPlaced }) {
                     </p>
                 </div>
             </aside>
+
+            {cardClientSecret && stripePromise && (
+                <div className="fixed inset-0 z-[100] flex items-center justify-center bg-emerald-royal/40 backdrop-blur-sm p-4" role="dialog" aria-modal="true" aria-label="Card payment">
+                    <div className="w-full max-w-md bg-white shadow-2xl border border-heritage-gold/20 p-6 md:p-8 max-h-[90vh] overflow-y-auto">
+                        <div className="flex items-center justify-between mb-5">
+                            <h2 className="text-lg font-bold text-emerald-royal">Pay by card</h2>
+                            <span className="text-sm font-bold text-emerald-royal tabular-nums">{formatPrice(total)}</span>
+                        </div>
+                        <Elements stripe={stripePromise} options={{ clientSecret: cardClientSecret, appearance: { theme: "stripe" } }}>
+                            <StripeCardForm
+                                amountLabel={formatPrice(total)}
+                                returnUrl={typeof window !== "undefined" ? `${window.location.origin}/checkout/success?order=${encodeURIComponent(cardOrder?.order_number ?? "")}` : "/checkout/success"}
+                                onPaid={() => onPlaced(cardOrder)}
+                                onCancel={() => { setCardClientSecret(null); setCardOrder(null); }}
+                            />
+                        </Elements>
+                        <p className="mt-4 text-[11px] text-center text-emerald-royal/50">Test mode — use card 4242 4242 4242 4242, any future date and CVC.</p>
+                    </div>
+                </div>
+            )}
         </form>
     );
 }

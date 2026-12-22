@@ -149,6 +149,8 @@ model Order {
   coupon_code      String?
   payment_method   String      @default("cod")
   payment_status   String      @default("unpaid")
+  /// Stripe PaymentIntent id for card orders; null for Cash on Delivery.
+  payment_intent_id String?    @unique
   status           String      @default("pending")
   /// Legacy line items from before order_items existed.
   items            Json?

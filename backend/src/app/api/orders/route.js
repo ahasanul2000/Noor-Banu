@@ -3,7 +3,7 @@ import { placeOrder, SHIPPING_AREAS } from "@/lib/server/checkout";
 import { customerFromRequest } from "@/lib/server/auth";
 import { toCustomerArray } from "@/lib/server/orders";
 import { throttle } from "@/lib/server/rateLimit";
-import { BD_PHONE, validate, validateItems } from "@/lib/server/validate";
+import { PHONE, validate, validateItems } from "@/lib/server/validate";
 
 export const POST = handle(async (request) => {
     await throttle(request, "orders", 10);
@@ -12,7 +12,7 @@ export const POST = handle(async (request) => {
         body,
         {
             customer_name: { required: true, string: true, max: 120 },
-            customer_phone: { required: true, string: true, regex: BD_PHONE },
+            customer_phone: { required: true, string: true, regex: PHONE },
             customer_email: { email: true, max: 150 },
             shipping_address: { required: true, string: true, max: 500 },
             city: { required: true, string: true, max: 100 },
@@ -20,7 +20,7 @@ export const POST = handle(async (request) => {
             note: { string: true, max: 1000 },
             coupon_code: { string: true, max: 50 },
         },
-        { "customer_phone.regex": "Please enter a valid Bangladeshi mobile number (e.g. 01712345678)." }
+        { "customer_phone.regex": "Please enter a valid phone number." }
     );
     const items = validateItems(body.items);
 

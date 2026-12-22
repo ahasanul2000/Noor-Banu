@@ -1,6 +1,8 @@
 import { ValidationError } from "./http";
 
 export const BD_PHONE = /^(\+?88)?01[3-9]\d{8}$/;
+// General international phone: optional +, then 6–15 digits (spaces, dashes, brackets allowed in input).
+export const PHONE = /^[+(]?[0-9][0-9\s\-()]{5,19}$/;
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 const blank = (v) => v === undefined || v === null || (typeof v === "string" && v.trim() === "");
@@ -85,9 +87,15 @@ export function validateItems(items) {
     });
 }
 
-/** Store numbers as 01XXXXXXXXX so "+880 1712-345678" and "01712345678" are the same. */
+/**
+ * Normalise a phone number for storage/lookup.
+ * Bangladesh numbers collapse to 01XXXXXXXXX ("+880 1712-345678" === "01712345678").
+ * Other numbers (e.g. Australian) keep their digits, with a leading + if given.
+ */
 export function normalisePhone(phone) {
     if (phone === null || phone === undefined) return phone;
-    const digits = String(phone).replace(/\D/g, "");
-    return digits.length >= 11 ? digits.slice(-11) : String(phone);
+    const cleaned = String(phone).trim().replace(/[^\d+]/g, "");
+    const digits = cleaned.replace(/\D/g, "");
+    if (/^(880)?1[3-9]\d{8}$/.test(digits)) return digits.slice(-11);
+    return cleaned || String(phone);
 }

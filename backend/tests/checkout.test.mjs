@@ -140,6 +140,6 @@ describe("checkout", () => {
     test("validation errors use the Laravel shape", async () => {
         const res = await post("/api/orders", customer({ customer_phone: "12345", items: [{ product_id: kurti.id, size: "M", quantity: 1 }] }));
         assert.equal(res.status, 422);
-        assert.deepEqual(res.body.errors.customer_phone, ["Please enter a valid Bangladeshi mobile number (e.g. 01712345678)."]);
+        assert.deepEqual(res.body.errors.customer_phone, ["Please enter a valid phone number."]);
     });
 });

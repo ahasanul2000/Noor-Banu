@@ -117,7 +117,7 @@ export async function quote(items, couponCode, area, { tx = prisma, lock = false
 export const lineForJson = ({ product, ...line }) => line;
 
 /** Create the order, take stock and claim the coupon in one transaction. */
-export async function placeOrder(customer, items, couponCode) {
+export async function placeOrder(customer, items, couponCode, { paymentMethod = "cod" } = {}) {
     return prisma.$transaction(async (tx) => {
         const q = await quote(items, couponCode, customer.shipping_area, { tx, lock: true });
         if (Object.keys(q.errors).length) throw new ValidationError(q.errors);
@@ -132,7 +132,7 @@ export async function placeOrder(customer, items, couponCode) {
                 shipping_cost: q.shipping_cost,
                 total: q.total,
                 coupon_code: q.coupon?.code ?? null,
-                payment_method: "cod",
+                payment_method: paymentMethod === "card" ? "card" : "cod",
                 payment_status: "unpaid",
                 status: "pending",
                 order_items: { create: q.lines.map(lineForJson) },
