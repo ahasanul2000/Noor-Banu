@@ -6,7 +6,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
 import {
-    AlertCircle, ArrowLeft, Banknote, CheckCircle2, Loader2, Lock, Tag, Truck, X,
+    AlertCircle, ArrowLeft, Banknote, CheckCircle2, CreditCard, Loader2, Lock, Tag, Truck, X,
 } from "lucide-react";
 import { Navbar } from "@/components/layout/Navbar";
 import { Footer } from "@/components/layout/Footer";
@@ -129,13 +129,12 @@ function CheckoutForm({ onPlaced }) {
     const [submitting, setSubmitting] = useState(false);
     const [couponInput, setCouponInput] = useState("");
     const [appliedCoupon, setAppliedCoupon] = useState(null);
-    // Payment: "cod" or (when Stripe is configured) "card".
-    const [chosenMethod, setPaymentMethod] = useState("cod");
-    // Admin → Settings → cod_enabled = "0" hides Cash on Delivery. Card needs a Stripe key.
+    // Payment: "card" (always listed) or "cod" (admin → Settings → cod_enabled = "0" hides it).
+    const [chosenMethod, setPaymentMethod] = useState("card");
     const codEnabled = settings?.cod_enabled !== "0";
-    const cardEnabled = Boolean(stripePromise);
-    const paymentMethod = !codEnabled ? "card" : !cardEnabled ? "cod" : chosenMethod;
-    const noPaymentMethod = !codEnabled && !cardEnabled;
+    const cardEnabled = Boolean(stripePromise); // card works only once a Stripe key is set
+    const paymentMethod = codEnabled ? chosenMethod : "card";
+    const cardNotReady = paymentMethod === "card" && !cardEnabled;
     const [cardClientSecret, setCardClientSecret] = useState(null);
     const [cardOrder, setCardOrder] = useState(null);
 
@@ -427,9 +426,17 @@ function CheckoutForm({ onPlaced }) {
                     <SectionTitle step={2}><span id="payment-heading">Payment</span></SectionTitle>
                     <fieldset className="space-y-3">
                         <legend className="sr-only">Payment method</legend>
-                        {noPaymentMethod && (
-                            <p className="text-sm text-deep-maroon border border-deep-maroon/20 bg-deep-maroon/5 p-4" role="alert">
-                                Online ordering is temporarily unavailable. Please contact us to place your order.
+                        <label htmlFor="payment_card" className={cn("flex items-center gap-4 border p-4 min-h-[56px] cursor-pointer", paymentMethod === "card" ? "border-heritage-gold bg-heritage-gold/5" : "border-emerald-royal/15")}>
+                            <input id="payment_card" type="radio" name="payment_method" value="card" checked={paymentMethod === "card"} onChange={() => setPaymentMethod("card")} className="w-5 h-5 accent-emerald-royal" />
+                            <CreditCard size={24} className="text-heritage-gold shrink-0" aria-hidden="true" />
+                            <span>
+                                <span className="block text-sm font-bold text-emerald-royal">Card (online)</span>
+                                <span className="block text-xs text-emerald-royal/60">Visa, Mastercard, Apple Pay, Google Pay. Secured by Stripe.</span>
+                            </span>
+                        </label>
+                        {cardNotReady && (
+                            <p className="text-xs text-deep-maroon border border-deep-maroon/20 bg-deep-maroon/5 p-3" role="status">
+                                Card payment is being set up and will be available shortly.
                             </p>
                         )}
                         {codEnabled && (
@@ -441,16 +448,6 @@ function CheckoutForm({ onPlaced }) {
                                 <span className="block text-xs text-emerald-royal/60">Pay when you receive your order.</span>
                             </span>
                         </label>
-                        )}
-                        {cardEnabled && (
-                            <label htmlFor="payment_card" className={cn("flex items-center gap-4 border p-4 min-h-[56px] cursor-pointer", paymentMethod === "card" ? "border-heritage-gold bg-heritage-gold/5" : "border-emerald-royal/15")}>
-                                <input id="payment_card" type="radio" name="payment_method" value="card" checked={paymentMethod === "card"} onChange={() => setPaymentMethod("card")} className="w-5 h-5 accent-emerald-royal" />
-                                <Lock size={22} className="text-heritage-gold shrink-0" aria-hidden="true" />
-                                <span>
-                                    <span className="block text-sm font-bold text-emerald-royal">Card (online)</span>
-                                    <span className="block text-xs text-emerald-royal/60">Pay securely by card. Powered by Stripe.</span>
-                                </span>
-                            </label>
                         )}
                     </fieldset>
                 </section>
@@ -605,7 +602,7 @@ function CheckoutForm({ onPlaced }) {
 
                     <button
                         type="submit"
-                        disabled={submitting || hasLineErrors || noPaymentMethod}
+                        disabled={submitting || hasLineErrors || cardNotReady}
                         aria-busy={submitting}
                         className="mt-6 w-full py-4 min-h-[56px] bg-heritage-gold text-white uppercase tracking-widest text-xs font-bold hover:bg-emerald-royal transition-all shadow-lg flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-heritage-gold"
                     >
