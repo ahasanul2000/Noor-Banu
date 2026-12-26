@@ -16,6 +16,7 @@ export const DATABASE_URL = process.env.TEST_DATABASE_URL || "postgresql://postg
 // The same values as in "npm run test:server".
 export const PROXY_SECRET = process.env.PROXY_SECRET || "test-proxy-secret";
 const STRIPE_MOCK_PORT = Number(process.env.STRIPE_MOCK_PORT || 12111);
+const EMAIL_MOCK_PORT = Number(process.env.EMAIL_MOCK_PORT || 12112);
 
 if (!/test/i.test(new URL(DATABASE_URL).pathname)) {
     throw new Error(`Refusing to run tests against "${DATABASE_URL}": the database name must contain "test".`);
@@ -24,6 +25,7 @@ if (!/test/i.test(new URL(DATABASE_URL).pathname)) {
 export const db = new pg.Pool({ connectionString: DATABASE_URL, options: "-c TimeZone=UTC" });
 
 const TABLES = [
+    "contact_messages",
     "order_items", "orders", "lookbooks", "products", "categories", "coupons", "api_tokens", "users",
     "site_settings", "subscribers", "blogs", "hero_slides", "testimonials", "features", "instagram_posts", "rate_limits",
 ];
@@ -50,6 +52,18 @@ export async function one(sql, params = []) {
 export async function createAdmin(email = "admin@example.com", password = "secret123") {
     return insert("users", { name: "Admin User", email, password: await bcrypt.hash(password, 4), is_admin: true });
 }
+
+/** What the checkout form sends about the customer. */
+export const CUSTOMER = {
+    customer_name: "Mia Taylor",
+    customer_phone: "0412 345 678",
+    customer_email: "mia@example.com",
+    shipping_address: "Unit 4, 12 King Street",
+    city: "Sydney",
+    state: "NSW",
+    postcode: "2000",
+    shipping_area: "inside_dhaka",
+};
 
 /** Create an admin and sign in. Resolves to the session cookie. */
 export async function adminSession(email = "admin@example.com", password = "secret123") {
@@ -98,12 +112,36 @@ export async function startStripeMock() {
         }
         return reply(200, show(id));
     });
-    await new Promise((resolve, reject) => server.once("error", reject).listen(STRIPE_MOCK_PORT, "127.0.0.1", resolve));
-    mock.close = () => new Promise((resolve) => {
+    mock.close = await listen(server, STRIPE_MOCK_PORT);
+    return mock;
+}
+
+/**
+ * A stand-in for Resend's API. `mails` collects what the shop sends, each with the `key` that names
+ * it, and the next `failures` requests get a server error.
+ */
+export async function startEmailMock() {
+    const mock = { mails: [], failures: 0 };
+    const server = createServer(async (req, res) => {
+        const chunks = [];
+        for await (const chunk of req) chunks.push(chunk);
+        const failed = mock.failures > 0;
+        if (failed) mock.failures--;
+        else mock.mails.push({ ...JSON.parse(Buffer.concat(chunks)), key: req.headers["idempotency-key"] });
+        res.writeHead(failed ? 500 : 200, { "Content-Type": "application/json" });
+        res.end("{}");
+    });
+    mock.close = await listen(server, EMAIL_MOCK_PORT);
+    return mock;
+}
+
+/** Start a local server. Resolves to a function that stops it. */
+async function listen(server, port) {
+    await new Promise((resolve, reject) => server.once("error", reject).listen(port, "127.0.0.1", resolve));
+    return () => new Promise((resolve) => {
         server.close(resolve);
         server.closeAllConnections();
     });
-    return mock;
 }
 
 /** fetch wrapper: returns { status, body, headers }. */

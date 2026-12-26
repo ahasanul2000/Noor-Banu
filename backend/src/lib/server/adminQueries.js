@@ -11,17 +11,27 @@ export const pageFrom = (value) => Math.max(1, parseInt(value ?? "1", 10) || 1);
 
 const contains = (fields, q) => ({ OR: fields.map((f) => ({ [f]: { contains: q, mode: "insensitive" } })) });
 
+/** Orders that wait for the shop, to confirm or to pack. A card order counts once it is paid. */
+const TO_DO = {
+    status: { in: ["pending", "confirmed"] },
+    NOT: { payment_method: "card", payment_status: "unpaid" },
+};
+
+export const countToDo = () => prisma.order.count({ where: TO_DO });
+
+/** `status` is an order status, "todo" (see TO_DO) or "" for all orders. */
 export async function listOrders({ status = "", q = "", page = 1 }) {
-    status = Object.hasOwn(ORDER_STATUSES, status) ? status : "";
+    status = status === "todo" || Object.hasOwn(ORDER_STATUSES, status) ? status : "";
     q = String(q).trim();
     const where = {
-        ...(status ? { status } : {}),
-        ...(q ? contains(["order_number", "customer_name", "customer_phone", "customer_email", "city"], q) : {}),
+        ...(status === "todo" ? TO_DO : status ? { status } : {}),
+        ...(q ? contains(["order_number", "customer_name", "customer_phone", "customer_email", "city", "postcode"], q) : {}),
     };
-    const [total, orders, counts] = await Promise.all([
+    const [total, orders, counts, todo] = await Promise.all([
         prisma.order.count({ where }),
         prisma.order.findMany({ where, orderBy: { id: "desc" }, skip: (page - 1) * PER_PAGE, take: PER_PAGE }),
         prisma.order.groupBy({ by: ["status"], _count: true }),
+        countToDo(),
     ]);
     return {
         data: plain(orders),
@@ -32,6 +42,7 @@ export async function listOrders({ status = "", q = "", page = 1 }) {
             status,
             q,
             counts: Object.fromEntries(counts.map((c) => [c.status, c._count])),
+            todo,
         },
     };
 }
@@ -54,7 +65,7 @@ export async function listCustomers({ q = "", page = 1 }) {
             orderBy: { id: "desc" },
             skip: (page - 1) * PER_PAGE,
             take: PER_PAGE,
-            select: { id: true, name: true, phone: true, email: true, city: true, created_at: true, _count: { select: { orders: true } } },
+            select: { id: true, name: true, phone: true, email: true, city: true, state: true, postcode: true, created_at: true, _count: { select: { orders: true } } },
         }),
     ]);
     return { data: plain(users), meta: { total, page, last_page: Math.max(1, Math.ceil(total / PER_PAGE)), q } };

@@ -5,6 +5,7 @@ import { prisma } from "./db";
 const PUBLIC_SETTINGS = [
     "brand_name", "announcement_text",
     "free_shipping_threshold", "shipping_inside_dhaka", "shipping_outside_dhaka", "cod_enabled",
+    "return_days", "abn",
     "contact_address", "contact_phone", "contact_email", "site_address", "site_phone", "site_email",
     "whatsapp_number", "concierge_phone", "concierge_whatsapp",
     "instagram_url", "facebook_link", "facebook_url",

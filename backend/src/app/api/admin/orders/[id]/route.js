@@ -5,7 +5,7 @@ import { updateOrder } from "@/lib/server/orders";
 import { findOrder } from "@/lib/server/adminQueries";
 import { plain } from "@/lib/server/serialize";
 import { validate } from "@/lib/server/validate";
-import { ORDER_STATUSES, PAYMENT_STATUSES, RESTOCKED_STATUSES } from "@/lib/orderStatus";
+import { ORDER_STATUSES, PAYMENT_STATUSES, POSTCODE, RESTOCKED_STATUSES, STATES } from "@/lib/orderStatus";
 
 export const GET = handle(async (request, { params }) => {
     await requireAdmin(request);
@@ -31,13 +31,16 @@ export const PATCH = handle(async (request, { params }) => {
         payment_status: { required: true, in: Object.keys(PAYMENT_STATUSES) },
         customer_name: { required: true, string: true, max: 120 },
         customer_phone: { required: true, string: true, max: 20 },
+        customer_email: { string: true, email: true, max: 150 },
         shipping_address: { string: true, max: 500 },
         city: { string: true, max: 100 },
+        state: { in: Object.keys(STATES) },
+        postcode: { string: true, regex: POSTCODE },
         admin_note: { string: true, max: 2000 },
     };
     // Validate only what was sent.
     const sent = Object.fromEntries(Object.entries(rules).filter(([k]) => Object.hasOwn(body, k)));
-    const data = validate(body, sent);
+    const data = validate(body, sent, { "postcode.regex": "A postcode has 4 digits (e.g. 2000)." });
 
     const result = await updateOrder(Number(id), data);
     if (!result) throw new HttpError(404, "Order not found.");

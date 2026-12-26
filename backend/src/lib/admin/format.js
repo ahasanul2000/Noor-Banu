@@ -1,9 +1,13 @@
 // Formatting shared by admin screens. The shop runs in Australia, so dates show Sydney time.
 export const TIME_ZONE = "Australia/Sydney";
 
-// Money in Australian dollars. (Export name kept as `taka` to avoid touching every import.)
-export const taka = (n) =>
-    n === null || n === undefined || n === "" ? "—" : `A$${Number(n).toLocaleString("en-AU", { maximumFractionDigits: 0 })}`;
+// Money in Australian dollars, with cents only when there are any. (Export name kept as `taka` to
+// avoid touching every import.)
+export const taka = (n) => {
+    if (n === null || n === undefined || n === "") return "—";
+    const cents = Math.round(Number(n) * 100);
+    return `A$${(cents / 100).toLocaleString("en-AU", { minimumFractionDigits: cents % 100 ? 2 : 0 })}`;
+};
 
 export const dateTime = (v) =>
     v

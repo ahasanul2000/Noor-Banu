@@ -11,7 +11,8 @@
  * `npm run db:images-to-blob` afterwards to move them to Vercel Blob.
  *
  * The demo password and coupon codes are in this file for anyone to read, so in an online database
- * the demo customers get a random password and the coupons start switched off.
+ * the demo customers get a random password and the coupons start switched off. The reviews are
+ * invented, so there they start switched off too.
  */
 import "dotenv/config";
 import { randomBytes } from "node:crypto";
@@ -138,7 +139,7 @@ try {
         ["Tasnim Rahman", "Sylhet", "The Jamdani is truly handwoven, you can feel it. Cash on delivery made it easy to trust a new shop.", 4],
     ];
     for (const [i, [name, role, content, rating]] of TESTIMONIALS.entries()) {
-        await insert("testimonials", { name, role, content, rating, sort_order: 10 + i, is_active: true });
+        await insert("testimonials", { name, role, content, rating, sort_order: 10 + i, is_active: isLocal });
     }
 
     // ---------- Lookbook ----------

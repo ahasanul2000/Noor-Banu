@@ -146,6 +146,7 @@ async function prepare(key, resource, data, errors, id) {
 
 export async function saveResource(key, body, id = null) {
     const resource = resourceOrFail(key);
+    if (id === null && resource.canCreate === false) throw new HttpError(405, `A ${resource.singular} can't be added here.`);
     if (id !== null && !(await delegate(resource).findUnique({ where: { id }, select: { id: true } }))) {
         throw new HttpError(404, `That ${resource.singular} no longer exists.`);
     }

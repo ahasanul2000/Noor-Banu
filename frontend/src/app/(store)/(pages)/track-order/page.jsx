@@ -6,11 +6,12 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import {
-    AlertCircle, Banknote, Check, ClipboardCheck, Clock, Home, Loader2, MapPin, Package, RotateCcw, Search, Truck, XCircle,
+    AlertCircle, Banknote, Check, ClipboardCheck, Clock, CreditCard, Home, Loader2, MapPin, Package, RotateCcw, Search, Truck, XCircle,
 } from "lucide-react";
 import { Navbar } from "@/components/layout/Navbar";
 import { Footer } from "@/components/layout/Footer";
 import { api } from "@/lib/api";
+import { PAYMENT_METHODS, PAYMENT_STATUSES, RESTOCKED_STATUSES, SHIPPING_AREAS, suburbLine } from "@/lib/orderStatus";
 import { cn, formatPrice, getOptimizedImage } from "@/lib/utils";
 
 const STEPS = [
@@ -20,9 +21,8 @@ const STEPS = [
     { status: "shipped", label: "Shipped", icon: Truck },
     { status: "delivered", label: "Delivered", icon: Home },
 ];
-const AREA_LABELS = { inside_dhaka: "Metro", outside_dhaka: "Regional" };
 
-const inputClass = "w-full bg-white border border-emerald-royal/20 px-4 py-3.5 text-base md:text-sm text-emerald-royal outline-none focus:border-heritage-gold focus:ring-1 focus:ring-heritage-gold/40 placeholder:text-emerald-royal/30";
+const inputClass = "w-full bg-white border border-emerald-royal/20 px-4 py-3.5 text-base md:text-sm text-emerald-royal outline-none focus:border-heritage-gold focus:ring-1 focus:ring-heritage-gold/40 placeholder:text-emerald-royal/60";
 
 function formatDate(iso) {
     if (!iso) return "";
@@ -42,7 +42,7 @@ function StatusTimeline({ order }) {
                 <Icon size={28} className={cancelled ? "text-red-600 shrink-0" : "text-amber-600 shrink-0"} aria-hidden="true" />
                 <div>
                     <p className="font-serif text-lg text-emerald-royal">Order {order.status_label || (cancelled ? "Cancelled" : "Returned")}</p>
-                    <p className="text-sm text-emerald-royal/70">
+                    <p className="text-sm text-emerald-royal/75">
                         {cancelled
                             ? "This order has been cancelled. If this is unexpected, please contact us."
                             : "This order has been returned to us. Contact us if you have any questions about your refund or exchange."}
@@ -80,12 +80,12 @@ function StatusTimeline({ order }) {
                                 "relative z-10 w-10 h-10 rounded-full flex items-center justify-center shrink-0 border-2",
                                 done && "bg-emerald-royal border-emerald-royal text-white",
                                 active && "bg-heritage-gold border-heritage-gold text-white ring-4 ring-heritage-gold/20",
-                                !reached && "bg-white border-emerald-royal/15 text-emerald-royal/30"
+                                !reached && "bg-white border-emerald-royal/20 text-emerald-royal/50"
                             )}
                         >
                             {done ? <Check size={18} aria-hidden="true" /> : <Icon size={18} aria-hidden="true" />}
                         </motion.span>
-                        <span className={cn("text-xs uppercase tracking-widest font-bold sm:text-center", reached ? "text-emerald-royal" : "text-emerald-royal/30")}>
+                        <span className={cn("text-xs uppercase tracking-widest font-bold sm:text-center", reached ? "text-emerald-royal" : "text-emerald-royal/60")}>
                             {step.label}
                             <span className="sr-only">{done ? " (completed)" : active ? " (current)" : " (upcoming)"}</span>
                         </span>
@@ -98,17 +98,20 @@ function StatusTimeline({ order }) {
 
 function OrderDetails({ order }) {
     const paid = order.payment_status === "paid";
+    const online = order.payment_method === "card";
+    const PaymentIcon = online ? CreditCard : Banknote;
+    const waiting = order.payment_status === "unpaid" && !RESTOCKED_STATUSES.includes(order.status);
     return (
         <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="space-y-8">
             <section className="bg-white shadow-xl border-t-4 border-heritage-gold p-6 md:p-8" aria-labelledby="status-heading">
                 <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8 pb-6 border-b border-emerald-royal/10">
                     <div>
-                        <p className="text-[10px] uppercase tracking-widest font-bold text-emerald-royal/50">Order number</p>
+                        <p className="text-[11px] uppercase tracking-widest font-bold text-emerald-royal/75">Order number</p>
                         <h2 id="status-heading" className="text-3xl font-serif font-bold text-emerald-royal tracking-wider">{order.order_number}</h2>
-                        <p className="text-xs text-emerald-royal/60 mt-1">Placed on {formatDate(order.created_at)}</p>
+                        <p className="text-xs text-emerald-royal/75 mt-1">Placed on {formatDate(order.created_at)}</p>
                     </div>
                     <div className="sm:text-right">
-                        <p className="text-[10px] uppercase tracking-widest font-bold text-emerald-royal/50">Status</p>
+                        <p className="text-[11px] uppercase tracking-widest font-bold text-emerald-royal/75">Status</p>
                         <p className="text-lg font-serif text-heritage-gold">{order.status_label || order.status}</p>
                     </div>
                 </div>
@@ -126,7 +129,7 @@ function OrderDetails({ order }) {
                                 </div>
                                 <div className="flex-1 min-w-0">
                                     <p className="text-sm font-serif text-emerald-royal leading-snug">{item.product_name}</p>
-                                    <p className="text-[11px] text-emerald-royal/60 space-x-2">
+                                    <p className="text-[11px] text-emerald-royal/75 space-x-2">
                                         {item.size && <span>Size {item.size}</span>}
                                         {item.color && <span>{item.color}</span>}
                                         <span>{item.quantity} × {formatPrice(item.unit_price)}</span>
@@ -157,16 +160,20 @@ function OrderDetails({ order }) {
                 <div className="md:col-span-2 space-y-8">
                     <section className="bg-white shadow-md border border-heritage-gold/10 p-6" aria-labelledby="payment-heading">
                         <h3 id="payment-heading" className="text-lg font-serif text-emerald-royal mb-4 pb-3 border-b border-emerald-royal/10 flex items-center gap-2">
-                            <Banknote size={18} className="text-heritage-gold" aria-hidden="true" /> Payment
+                            <PaymentIcon size={18} className="text-heritage-gold" aria-hidden="true" /> Payment
                         </h3>
                         <p className="text-sm text-emerald-royal">
-                            Cash on Delivery ·{" "}
-                            <span className={cn("inline-block px-2 py-0.5 text-[10px] uppercase tracking-widest font-bold", paid ? "bg-emerald-royal text-white" : "bg-heritage-gold/15 text-heritage-gold")}>
-                                {paid ? "Paid" : "Unpaid"}
+                            {PAYMENT_METHODS[order.payment_method] ?? "Payment"} ·{" "}
+                            <span className={cn("inline-block px-2 py-0.5 text-[11px] uppercase tracking-widest font-bold", paid ? "bg-emerald-royal text-white" : "border border-heritage-gold/40 text-heritage-gold")}>
+                                {PAYMENT_STATUSES[order.payment_status] ?? order.payment_status}
                             </span>
                         </p>
-                        {!paid && !["cancelled", "returned"].includes(order.status) && (
-                            <p className="text-xs text-emerald-royal/60 mt-2">Please keep {formatPrice(order.total)} ready for the delivery person.</p>
+                        {waiting && (
+                            <p className="text-xs text-emerald-royal/75 mt-2">
+                                {online
+                                    ? "We haven't received your payment yet. If you have just paid, it can take a few minutes to show here."
+                                    : `Please have ${formatPrice(order.total)} ready in cash when your order arrives.`}
+                            </p>
                         )}
                     </section>
                     <section className="bg-white shadow-md border border-heritage-gold/10 p-6" aria-labelledby="address-heading">
@@ -177,7 +184,7 @@ function OrderDetails({ order }) {
                             {/* Older orders come without the name and address (see the backend's orders/track). */}
                             {order.customer_name && <><strong className="text-emerald-royal">{order.customer_name}</strong><br /></>}
                             {order.shipping_address && <>{order.shipping_address}<br /></>}
-                            {[order.city, AREA_LABELS[order.shipping_area] || order.shipping_area].filter(Boolean).join(" · ")}
+                            {[suburbLine(order), SHIPPING_AREAS[order.shipping_area] || order.shipping_area].filter(Boolean).join(" · ")}
                         </address>
                     </section>
                 </div>
@@ -209,7 +216,7 @@ function TrackOrder({ initialOrder, initialPhone }) {
     useEffect(() => {
         if (!autoSubmit) return undefined;
         let cancelled = false;
-        api.trackOrder(initialOrder.trim(), initialPhone.replace(/[\s-]/g, "")).then((res) => {
+        api.trackOrder(initialOrder.trim(), initialPhone.trim()).then((res) => {
             if (!cancelled) handleResult(res);
         });
         return () => {
@@ -220,7 +227,7 @@ function TrackOrder({ initialOrder, initialPhone }) {
     const handleSubmit = async (e) => {
         e.preventDefault();
         const o = orderNumber.trim().toUpperCase();
-        const p = phone.replace(/[\s-]/g, "");
+        const p = phone.trim();
         if (!o || !p) {
             setError("Please enter both your order number and phone number.");
             return;
@@ -237,7 +244,7 @@ function TrackOrder({ initialOrder, initialPhone }) {
             <form onSubmit={handleSubmit} noValidate className="max-w-2xl mx-auto bg-white shadow-xl border border-heritage-gold/20 p-6 md:p-8" aria-describedby={error ? "track-error" : undefined}>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
                     <div>
-                        <label htmlFor="order_number" className="block text-[11px] uppercase tracking-widest font-bold text-emerald-royal/70 mb-2">
+                        <label htmlFor="order_number" className="block text-[11px] uppercase tracking-widest font-bold text-emerald-royal/75 mb-2">
                             Order number<span className="text-deep-maroon ml-1" aria-hidden="true">*</span>
                         </label>
                         <input
@@ -254,7 +261,7 @@ function TrackOrder({ initialOrder, initialPhone }) {
                         />
                     </div>
                     <div>
-                        <label htmlFor="phone" className="block text-[11px] uppercase tracking-widest font-bold text-emerald-royal/70 mb-2">
+                        <label htmlFor="phone" className="block text-[11px] uppercase tracking-widest font-bold text-emerald-royal/75 mb-2">
                             Phone number<span className="text-deep-maroon ml-1" aria-hidden="true">*</span>
                         </label>
                         <input
@@ -267,7 +274,7 @@ function TrackOrder({ initialOrder, initialPhone }) {
                             value={phone}
                             onChange={(e) => setPhone(e.target.value)}
                             className={inputClass}
-                            placeholder="01712345678"
+                            placeholder="0412 345 678"
                         />
                     </div>
                 </div>
@@ -280,7 +287,7 @@ function TrackOrder({ initialOrder, initialPhone }) {
                     {loading ? <Loader2 size={16} className="animate-spin" aria-hidden="true" /> : <Search size={16} aria-hidden="true" />}
                     {loading ? "Finding your order…" : "Track order"}
                 </button>
-                <p className="mt-4 text-xs text-center text-emerald-royal/50">
+                <p className="mt-4 text-xs text-center text-emerald-royal/75">
                     Use the phone number you placed the order with. Your order number is on your confirmation page (e.g. NB000123-7K4QX).
                 </p>
                 <AnimatePresence>
@@ -328,7 +335,7 @@ export default function TrackOrderPage() {
             <Navbar />
             <div className="pt-nav pb-16 max-w-5xl mx-auto px-4 md:px-6">
                 <div className="text-center mb-10">
-                    <p className="text-[10px] uppercase tracking-[0.3em] font-bold text-heritage-gold mb-2">Order status</p>
+                    <p className="text-[11px] uppercase tracking-[0.3em] font-bold text-heritage-gold mb-2">Order status</p>
                     <h1 className="text-3xl md:text-5xl font-serif text-emerald-royal">Track Your Order</h1>
                 </div>
                 <Suspense

@@ -13,7 +13,7 @@
     "db:seed": "node prisma/seed.mjs",
     "db:import-laravel": "node scripts/import-laravel.mjs",
     "test": "node --test --test-concurrency=1 \"tests/**/*.test.mjs\"",
-    "test:server": "DATABASE_URL=postgresql://postgres@localhost:5432/noor_banu_test?schema=public NEXT_DIST_DIR=.next-test STRIPE_SECRET_KEY=sk_test_dummy STRIPE_WEBHOOK_SECRET=whsec_test_secret STRIPE_MOCK_PORT=12111 PROXY_SECRET=test-proxy-secret next dev --webpack -p 3002",
+    "test:server": "DATABASE_URL=postgresql://postgres@localhost:5432/noor_banu_test?schema=public NEXT_DIST_DIR=.next-test STRIPE_SECRET_KEY=sk_test_dummy STRIPE_WEBHOOK_SECRET=whsec_test_secret STRIPE_MOCK_PORT=12111 RESEND_API_KEY=re_test EMAIL_FROM='Noor Banu <orders@example.com>' EMAIL_MOCK_PORT=12112 PROXY_SECRET=test-proxy-secret next dev --webpack -p 3002",
     "test:db": "DATABASE_URL=postgresql://postgres@localhost:5432/noor_banu_test?schema=public prisma migrate deploy",
     "db:images-to-blob": "node scripts/upload-images-to-blob.mjs",
     "db:seed-demo": "node scripts/seed-demo.mjs",

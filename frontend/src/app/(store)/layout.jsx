@@ -5,6 +5,7 @@ import { AuthProvider } from "@/context/AuthContext";
 import { Preloader } from "@/components/layout/Preloader";
 import { CustomCursor } from "@/components/ui/CustomCursor";
 import { RoyalConcierge } from "@/components/ui/RoyalConcierge";
+import { SITE_NAME, SITE_URL } from "@/constants/site";
 
 const playfair = Playfair_Display({
     variable: "--font-serif",
@@ -22,46 +23,44 @@ const lato = Lato({
     fallback: ['Arial', 'sans-serif'],
 });
 
+const TITLE = "Noor Banu | Heirlooms of Bengal";
+const DESCRIPTION = "Embroidered sharara sets, lehengas, sarees and three pieces, delivered across Australia. Prices in Australian dollars.";
+
 export const metadata = {
     title: {
-        default: "Noor Banu | Heirlooms of Bengal",
+        default: TITLE,
         template: "%s | Noor Banu"
     },
-    description: "Discover the lost grandeur of the Mughal looms. Dhaka's finest heritage fashion, reimagined for the modern monarch.",
-    keywords: ["Noor Banu", "Heritage Fashion", "Dhakai Jamdani", "Muslin", "Rajshahi Silk", "Nakshi Kantha", "Luxury Fashion Bangladesh"],
-    authors: [{ name: "Noor Banu Palace" }],
-    creator: "Noor Banu Palace",
-    publisher: "Noor Banu Palace",
+    description: DESCRIPTION,
+    authors: [{ name: SITE_NAME }],
+    creator: SITE_NAME,
+    publisher: SITE_NAME,
     formatDetection: {
         email: false,
         address: false,
         telephone: false,
     },
-    metadataBase: new URL('https://noorbanu.com'),
+    metadataBase: new URL(SITE_URL),
+    // './' is the page being shown, so every page names itself and not the home page.
     alternates: {
-        canonical: '/',
+        canonical: './',
     },
     openGraph: {
-        title: "Noor Banu | Heirlooms of Bengal",
-        description: "Discover the lost grandeur of the Mughal looms. Reimagined for the modern monarch.",
-        url: 'https://noorbanu.com',
-        siteName: 'Noor Banu',
+        url: './',
+        siteName: SITE_NAME,
         images: [
             {
                 url: '/brand-icon.png',
-                width: 800,
-                height: 800,
-                alt: 'Noor Banu Heritage Logo',
+                width: 512,
+                height: 512,
+                alt: 'Noor Banu logo',
             },
         ],
-        locale: 'en_US',
+        locale: 'en_AU',
         type: 'website',
     },
     twitter: {
-        card: 'summary_large_image',
-        title: 'Noor Banu | Heirlooms of Bengal',
-        description: "Discover the lost grandeur of the Mughal looms.",
-        images: ['/brand-icon.png'],
+        card: 'summary',
     },
     icons: {
         icon: "/brand-icon.png",
@@ -82,7 +81,7 @@ export const metadata = {
 
 export default function RootLayout({ children }) {
     return (
-        <html lang="en" className="scroll-smooth" suppressHydrationWarning>
+        <html lang="en-AU" className="scroll-smooth" suppressHydrationWarning>
             <head>
                 {/* Before first paint: skip the preloader if it already ran this session (see Preloader.jsx). */}
                 <script
@@ -102,19 +101,12 @@ export default function RootLayout({ children }) {
                         __html: JSON.stringify({
                             "@context": "https://schema.org",
                             "@type": "Organization",
-                            "name": "Noor Banu",
-                            "url": "https://noorbanu.com",
-                            "logo": "https://noorbanu.com/brand-icon.png",
-                            "description": "Dhaka's finest heritage fashion, reimagined for the modern monarch.",
-                            "address": {
-                                "@type": "PostalAddress",
-                                "addressLocality": "Dhaka",
-                                "addressCountry": "BD"
-                            },
-                            "sameAs": [
-                                "https://www.facebook.com/NoorBanubyMou",
-                                "https://instagram.com/NoorBanuDhaka"
-                            ]
+                            "name": SITE_NAME,
+                            "url": SITE_URL,
+                            "logo": `${SITE_URL}/brand-icon.png`,
+                            "description": DESCRIPTION,
+                            "areaServed": "AU",
+                            "sameAs": ["https://www.facebook.com/NoorBanubyMou"]
                         })
                     }}
                 />
@@ -124,11 +116,11 @@ export default function RootLayout({ children }) {
                         __html: JSON.stringify({
                             "@context": "https://schema.org",
                             "@type": "WebSite",
-                            "name": "Noor Banu",
-                            "url": "https://noorbanu.com",
+                            "name": SITE_NAME,
+                            "url": SITE_URL,
                             "potentialAction": {
                                 "@type": "SearchAction",
-                                "target": "https://noorbanu.com/shop?search={search_term_string}",
+                                "target": `${SITE_URL}/shop?search={search_term_string}`,
                                 "query-input": "required name=search_term_string"
                             }
                         })

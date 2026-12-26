@@ -12,6 +12,6 @@ export async function generateMetadata({ params }) {
 export default async function NewResourcePage({ params }) {
     const { resource: key } = await params;
     const resource = getResource(key);
-    if (!resource) notFound();
+    if (!resource || resource.canCreate === false) notFound();
     return <ResourceForm resourceKey={key} options={(await adminGet(`${key}/options`)).data} />;
 }

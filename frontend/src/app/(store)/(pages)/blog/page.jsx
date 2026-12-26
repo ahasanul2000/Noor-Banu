@@ -5,9 +5,9 @@ import Image from "next/image";
 import Link from "next/link";
 import { motion } from "framer-motion";
 import { Navbar, Footer } from "@/components";
-import { Calendar, User, ArrowRight } from "lucide-react";
+import { Calendar, ArrowRight } from "lucide-react";
 import { api } from "@/lib/api";
-import { getOptimizedImage } from "@/lib/utils";
+import { excerpt, formatDate, getOptimizedImage } from "@/lib/utils";
 import Skeleton from "@/components/ui/Skeleton";
 
 export default function BlogListing() {
@@ -36,9 +36,9 @@ export default function BlogListing() {
                     <motion.span
                         initial={{ opacity: 0, y: 10 }}
                         animate={{ opacity: 1, y: 0 }}
-                        className="text-heritage-gold text-xs uppercase tracking-[0.5em] font-bold mb-6 block"
+                        className="text-gold-accent text-xs uppercase tracking-[0.4em] font-bold mb-6 block"
                     >
-                        The Royal Chronicles
+                        Our Journal
                     </motion.span>
                     <motion.h1
                         initial={{ opacity: 0, y: 20 }}
@@ -46,15 +46,15 @@ export default function BlogListing() {
                         transition={{ delay: 0.1 }}
                         className="text-5xl md:text-7xl font-serif leading-tight mb-8"
                     >
-                        Stories of <span className="heritage-gradient-text italic">Bengal Heritage</span>
+                        Stories of <span className="text-gold-accent italic">Bengal Heritage</span>
                     </motion.h1>
                     <motion.p
                         initial={{ opacity: 0, y: 20 }}
                         animate={{ opacity: 1, y: 0 }}
                         transition={{ delay: 0.2 }}
-                        className="text-muslin-cream/60 max-w-2xl mx-auto text-lg font-light leading-relaxed"
+                        className="text-muslin-cream/80 max-w-2xl mx-auto text-lg font-light leading-relaxed"
                     >
-                        Journey through the golden history of Dhakai weaving, the legacy of Muslin, and the art of Nawabi elegance.
+                        How our pieces are made, how to wear them, and how to look after them.
                     </motion.p>
                 </div>
             </section>
@@ -90,33 +90,28 @@ export default function BlogListing() {
                                         src={getOptimizedImage(blog.image)}
                                         alt={blog.title}
                                         fill
+                                        sizes="(max-width: 768px) 100vw, (max-width: 1024px) 50vw, 33vw"
                                         className="object-cover transition-transform duration-1000 group-hover:scale-105"
                                     />
-                                    <div className="absolute top-4 left-4">
-                                        <span className="bg-emerald-royal/90 backdrop-blur-sm text-white text-[9px] uppercase font-bold px-3 py-1.5 tracking-widest rounded-full">
-                                            {blog.category}
-                                        </span>
-                                    </div>
                                 </Link>
 
                                 <div className="p-8 flex flex-col flex-1">
-                                    <div className="flex items-center gap-4 text-[10px] uppercase tracking-widest text-emerald-royal/40 font-bold mb-4">
-                                        <span className="flex items-center gap-1.5"><Calendar size={12} /> {blog.date}</span>
-                                        <span className="flex items-center gap-1.5"><User size={12} /> {blog.author}</span>
-                                    </div>
+                                    <p className="flex items-center gap-1.5 text-[11px] uppercase tracking-widest text-emerald-royal/75 font-bold mb-4">
+                                        <Calendar size={12} /> {formatDate(blog.created_at)}
+                                    </p>
                                     <Link href={`/blog/${blog.slug}`}>
                                         <h2 className="font-serif text-2xl md:text-3xl text-emerald-royal group-hover:text-heritage-gold transition-colors leading-tight mb-4">
                                             {blog.title}
                                         </h2>
                                     </Link>
-                                    <p className="text-emerald-royal/60 text-sm leading-relaxed font-light mb-8 flex-1">
-                                        {blog.excerpt}
+                                    <p className="text-emerald-royal/75 text-sm leading-relaxed font-light mb-8 flex-1">
+                                        {excerpt(blog.content)}
                                     </p>
                                     <Link
                                         href={`/blog/${blog.slug}`}
                                         className="flex items-center gap-3 text-heritage-gold text-[11px] uppercase tracking-[0.2em] font-bold group/link"
                                     >
-                                        Read Full Chronicle
+                                        Read the story
                                         <ArrowRight size={14} className="group-hover/link:translate-x-1 transition-transform" />
                                     </Link>
                                 </div>
@@ -124,8 +119,8 @@ export default function BlogListing() {
                         ))}
                     </div>
                 ) : (
-                    <div className="text-center py-20 text-gray-400 italic font-light">
-                        The chronicles are currently empty.
+                    <div className="text-center py-20 text-emerald-royal/75">
+                        No stories yet.
                     </div>
                 )}
             </section>

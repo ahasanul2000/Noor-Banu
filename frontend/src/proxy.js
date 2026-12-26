@@ -27,6 +27,7 @@ export const config = {
         "/api/auth/:path*",
         "/api/account/password",
         "/api/checkout/:path*",
+        "/api/contact",
         "/api/orders/:path*",
         "/api/subscribe",
     ],

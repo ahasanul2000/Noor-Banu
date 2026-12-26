@@ -6,11 +6,11 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { motion } from "framer-motion";
 import { AlertCircle, Eye, EyeOff, Loader2 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
+import { MOBILE, normalisePhone } from "@/lib/phone";
 import { cn } from "@/lib/utils";
 
 const inputClass =
-    "w-full bg-white border border-emerald-royal/20 px-4 py-3.5 text-base md:text-sm text-emerald-royal outline-none focus:border-heritage-gold focus:ring-1 focus:ring-heritage-gold/40 placeholder:text-emerald-royal/30";
-const PHONE_RE = /^(\+?88)?01[3-9]\d{8}$/;
+    "w-full bg-white border border-emerald-royal/20 px-4 py-3.5 text-base md:text-sm text-emerald-royal outline-none focus:border-heritage-gold focus:ring-1 focus:ring-heritage-gold/40 placeholder:text-emerald-royal/60";
 
 /**
  * Only allow redirects back into this site (e.g. ?next=/checkout). The browser's own URL parser
@@ -29,7 +29,7 @@ function safeNext(value) {
 export function Field({ id, label, error, hint, required, children }) {
     return (
         <div>
-            <label htmlFor={id} className="block text-[11px] uppercase tracking-widest font-bold text-emerald-royal/70 mb-2">
+            <label htmlFor={id} className="block text-[11px] uppercase tracking-widest font-bold text-emerald-royal/75 mb-2">
                 {label} {required && <span className="text-deep-maroon" aria-hidden="true">*</span>}
             </label>
             {children}
@@ -38,7 +38,7 @@ export function Field({ id, label, error, hint, required, children }) {
                     <AlertCircle size={13} className="mt-px shrink-0" aria-hidden="true" /> {error}
                 </p>
             ) : hint ? (
-                <p className="mt-1.5 text-[11px] text-emerald-royal/45">{hint}</p>
+                <p className="mt-1.5 text-[11px] text-emerald-royal/75">{hint}</p>
             ) : null}
         </div>
     );
@@ -62,7 +62,7 @@ export function PasswordInput({ id, value, onChange, error, autoComplete }) {
             <button
                 type="button"
                 onClick={() => setVisible((v) => !v)}
-                className="absolute right-0 top-0 h-full px-4 text-emerald-royal/50 hover:text-emerald-royal"
+                className="absolute right-0 top-0 h-full px-4 text-emerald-royal/75 hover:text-emerald-royal"
                 aria-label={visible ? "Hide password" : "Show password"}
             >
                 {visible ? <EyeOff size={18} /> : <Eye size={18} />}
@@ -98,7 +98,7 @@ export function AuthForm({ mode }) {
         const errs = {};
         if (isRegister) {
             if (!form.name.trim()) errs.name = "Please enter your name.";
-            if (!PHONE_RE.test(form.phone.replace(/[\s-]/g, ""))) errs.phone = "Please enter a valid Bangladeshi mobile number (e.g. 01712345678).";
+            if (!MOBILE.test(normalisePhone(form.phone))) errs.phone = "Please enter a valid Australian mobile number (e.g. 0412 345 678).";
             if (form.password.trim().length < 8) errs.password = "Password must be at least 8 characters.";
             if (form.password !== form.password_confirmation) errs.password_confirmation = "Passwords do not match.";
         } else {
@@ -120,7 +120,7 @@ export function AuthForm({ mode }) {
         const res = isRegister
             ? await register({
                 name: form.name.trim(),
-                phone: form.phone.replace(/[\s-]/g, ""),
+                phone: normalisePhone(form.phone),
                 email: form.email.trim() || null,
                 password: form.password,
                 password_confirmation: form.password_confirmation,
@@ -146,13 +146,13 @@ export function AuthForm({ mode }) {
                 animate={{ opacity: 1, y: 0 }}
                 className="max-w-md mx-auto bg-white shadow-xl border-t-4 border-heritage-gold p-6 sm:p-10"
             >
-                <span className="text-heritage-gold text-[10px] uppercase tracking-[0.3em] font-bold">
+                <span className="text-heritage-gold text-[11px] uppercase tracking-[0.3em] font-bold">
                     {isRegister ? "Join Noor Banu" : "Welcome back"}
                 </span>
                 <h1 className="font-serif text-3xl md:text-4xl text-emerald-royal mt-2 mb-2">
                     {isRegister ? "Create Account" : "Sign In"}
                 </h1>
-                <p className="text-sm text-emerald-royal/60 mb-8">
+                <p className="text-sm text-emerald-royal/75 mb-8">
                     {isRegister
                         ? "Save your delivery details and see all your orders in one place."
                         : "Sign in to check out faster and track your orders."}
@@ -173,7 +173,7 @@ export function AuthForm({ mode }) {
                             </Field>
                             <Field id="phone" label="Mobile number" required error={errors.phone} hint="You'll sign in with this number.">
                                 <input id="phone" type="tel" inputMode="tel" value={form.phone} onChange={setField("phone")} autoComplete="tel"
-                                    placeholder="01712345678" required className={cn(inputClass, errors.phone && "border-red-400")} aria-invalid={Boolean(errors.phone)} />
+                                    placeholder="0412 345 678" required className={cn(inputClass, errors.phone && "border-red-400")} aria-invalid={Boolean(errors.phone)} />
                             </Field>
                             <Field id="email" label="Email (optional)" error={errors.email}>
                                 <input id="email" type="email" value={form.email} onChange={setField("email")} autoComplete="email"
@@ -183,7 +183,7 @@ export function AuthForm({ mode }) {
                     ) : (
                         <Field id="login" label="Mobile number or email" required error={errors.login}>
                             <input id="login" value={form.login} onChange={setField("login")} autoComplete="username"
-                                placeholder="01712345678" required className={cn(inputClass, errors.login && "border-red-400")} aria-invalid={Boolean(errors.login)} />
+                                placeholder="0412 345 678" required className={cn(inputClass, errors.login && "border-red-400")} aria-invalid={Boolean(errors.login)} />
                         </Field>
                     )}
 
@@ -209,15 +209,16 @@ export function AuthForm({ mode }) {
                     </button>
                 </form>
 
-                <p className="mt-8 text-center text-sm text-emerald-royal/60">
+                <p className="mt-8 text-center text-sm text-emerald-royal/75">
                     {isRegister ? "Already have an account?" : "New to Noor Banu?"}{" "}
                     <Link href={switchHref} className="font-bold text-emerald-royal underline underline-offset-4 hover:text-heritage-gold">
                         {isRegister ? "Sign in" : "Create an account"}
                     </Link>
                 </p>
                 {!isRegister && (
-                    <p className="mt-3 text-center text-xs text-emerald-royal/45">
-                        Forgot your password? Message us on WhatsApp and we&apos;ll help you reset it.
+                    <p className="mt-3 text-center text-xs text-emerald-royal/75">
+                        Forgot your password?{" "}
+                        <Link href="/contact" className="underline underline-offset-2 hover:text-emerald-royal">Send us a message</Link> and we&apos;ll help you reset it.
                     </p>
                 )}
             </motion.div>

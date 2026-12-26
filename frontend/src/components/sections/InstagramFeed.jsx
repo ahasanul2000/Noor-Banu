@@ -8,6 +8,12 @@ import { Instagram } from "lucide-react";
 import { api } from "@/lib/api";
 import { getOptimizedImage } from "@/lib/utils";
 
+/** "@name" from the first post's link, so that changing the links in the admin panel changes it too. */
+const handleOf = (link) => {
+    const name = URL.canParse(link || "") ? new URL(link).pathname.split("/")[1] : "";
+    return name && !["p", "reel"].includes(name) ? `@${name}` : "";
+};
+
 export function InstagramFeed() {
     const [posts, setPosts] = React.useState([]);
 
@@ -30,8 +36,8 @@ export function InstagramFeed() {
                         viewport={{ once: true }}
                     >
                         <Instagram className="mx-auto text-heritage-gold mb-4" size={32} />
-                        <h2 className="text-3xl md:text-4xl font-serif text-emerald-royal mb-2">Follow My Royal Story</h2>
-                        <p className="text-emerald-royal/60 font-medium uppercase tracking-[0.2em] text-[10px] md:text-xs">Follow us for more Dhakai love @NoorBanuDhaka</p>
+                        <h2 className="text-3xl md:text-4xl font-serif text-emerald-royal mb-2">Follow Our Story</h2>
+                        <p className="text-emerald-royal/75 font-medium uppercase tracking-[0.2em] text-[11px] md:text-xs">See more on Instagram {handleOf(posts[0].link)}</p>
                     </motion.div>
                 </div>
 

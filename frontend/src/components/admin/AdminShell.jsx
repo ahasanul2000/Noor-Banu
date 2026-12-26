@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
-    BookOpen, Camera, ExternalLink, FolderOpen, Gem, Image as ImageIcon, LayoutDashboard, LogOut, Mail, Menu,
+    BookOpen, Camera, ExternalLink, FolderOpen, Gem, Image as ImageIcon, Inbox, LayoutDashboard, LogOut, Mail, Menu,
     PenLine, Quote, Settings, Shirt, ShoppingBag, Ticket, Users, X,
 } from "lucide-react";
 
@@ -13,7 +13,8 @@ const NAV = [
     {
         title: "Shop",
         items: [
-            { href: "/admin/orders", label: "Orders", icon: ShoppingBag, badge: "pending" },
+            { href: "/admin/orders", label: "Orders", icon: ShoppingBag, badge: "orders" },
+            { href: "/admin/messages", label: "Messages", icon: Inbox, badge: "messages" },
             { href: "/admin/products", label: "Products", icon: Shirt },
             { href: "/admin/categories", label: "Categories", icon: FolderOpen },
             { href: "/admin/coupons", label: "Coupons", icon: Ticket },
@@ -52,7 +53,7 @@ function Brand() {
     );
 }
 
-export function AdminShell({ admin, pendingOrders, children }) {
+export function AdminShell({ admin, counts, children }) {
     const pathname = usePathname();
     const router = useRouter();
     const [open, setOpen] = useState(false);
@@ -92,9 +93,9 @@ export function AdminShell({ admin, pendingOrders, children }) {
                                         >
                                             <Icon size={17} className={active ? "text-[#2a1c05]" : "text-white/60"} />
                                             <span className="flex-1">{item.label}</span>
-                                            {item.badge === "pending" && pendingOrders > 0 && (
+                                            {counts[item.badge] > 0 && (
                                                 <span className={`admin-badge ${active ? "bg-[#2a1c05] text-[#e3bd6b]" : "bg-amber-400 text-amber-950"}`}>
-                                                    {pendingOrders}
+                                                    {counts[item.badge]}
                                                 </span>
                                             )}
                                         </Link>

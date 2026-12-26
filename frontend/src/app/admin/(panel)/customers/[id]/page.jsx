@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ChevronLeft } from "lucide-react";
 import { adminGet } from "@/lib/adminApi";
-import { SHIPPING_AREAS } from "@/lib/orderStatus";
+import { SHIPPING_AREAS, suburbLine } from "@/lib/orderStatus";
 import { dateTime, taka } from "@/lib/admin/format";
 import { StatusBadge } from "@/components/admin/Badges";
 
@@ -26,7 +26,7 @@ export default async function CustomerPage({ params }) {
                         <div><dt className="text-stone-500">Phone</dt><dd className="font-bold">{user.phone || "—"}</dd></div>
                         <div><dt className="text-stone-500">Email</dt><dd>{user.email || "—"}</dd></div>
                         <div><dt className="text-stone-500">Address</dt><dd className="whitespace-pre-line">{user.address || "—"}</dd></div>
-                        <div><dt className="text-stone-500">City</dt><dd>{user.city || "—"}{user.shipping_area ? ` · ${SHIPPING_AREAS[user.shipping_area] ?? ""}` : ""}</dd></div>
+                        <div><dt className="text-stone-500">Suburb</dt><dd>{suburbLine(user) || "—"}{user.shipping_area ? ` · ${SHIPPING_AREAS[user.shipping_area] ?? ""}` : ""}</dd></div>
                         <div><dt className="text-stone-500">Joined</dt><dd>{dateTime(user.created_at)}</dd></div>
                         <div><dt className="text-stone-500">Orders</dt><dd className="font-bold tabular-nums">{user._count.orders} · {taka(spent)} spent</dd></div>
                     </dl>

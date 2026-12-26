@@ -6,14 +6,16 @@ import Link from "next/link";
 import { Instagram, Facebook, MapPin, Phone, Mail, MessageCircle } from "lucide-react";
 
 import { useStore } from "@/context/StoreContext";
+import { SITE_NAME } from "@/constants/site";
 import { api } from "@/lib/api";
+import { getContact } from "@/lib/contact";
 
 const HELP_LINKS = [
-    { name: "Message us", href: "/contact" },
+    { name: "Contact us", href: "/contact" },
     { name: "Track your order", href: "/track-order" },
-    { name: "Delivery info", href: "/shipping-returns" },
-    { name: "Size helper", href: "/size-guide" },
-    { name: "Questions?", href: "/faq" },
+    { name: "Delivery & returns", href: "/shipping-returns" },
+    { name: "Size guide", href: "/size-guide" },
+    { name: "Questions & answers", href: "/faq" },
 ];
 
 function LinkColumn({ title, links }) {
@@ -57,23 +59,13 @@ export function Footer() {
         { name: "Facebook", href: settings.facebook_link || settings.facebook_url, Icon: Facebook },
     ].filter((social) => social.href);
 
-    const contactInfo = {
-        address: settings.contact_address || settings.site_address || "Gulshan-2, Dhaka, Bangladesh",
-        phone: settings.contact_phone || settings.site_phone || "+880 1234 567890",
-        email: settings.contact_email || settings.site_email || "legacy@noorbanu.com",
-        whatsapp: settings.whatsapp_number || "",
-    };
-    const telHref = (n) => `tel:${String(n).replace(/[^\d+]/g, "")}`;
+    const { address, phone, phoneHref, whatsapp, whatsappHref, email, emailHref } = getContact(settings);
     const contacts = [
-        { Icon: MapPin, text: contactInfo.address },
-        { Icon: Phone, text: contactInfo.phone, href: telHref(contactInfo.phone) },
-        contactInfo.whatsapp && {
-            Icon: MessageCircle,
-            text: `WhatsApp ${contactInfo.whatsapp}`,
-            href: `https://wa.me/${contactInfo.whatsapp.replace(/\D/g, "")}`,
-            external: true,
-        },
-        { Icon: Mail, text: contactInfo.email, href: `mailto:${contactInfo.email}` },
+        address && { Icon: MapPin, text: address },
+        phone && { Icon: Phone, text: phone, href: phoneHref },
+        whatsapp && { Icon: MessageCircle, text: `WhatsApp ${whatsapp}`, href: whatsappHref, external: true },
+        email && { Icon: Mail, text: email, href: emailHref },
+        !phone && !whatsapp && !email && { Icon: Mail, text: "Send us a message", href: "/contact" },
     ].filter(Boolean);
 
     return (
@@ -82,10 +74,10 @@ export function Footer() {
                 {/* Brand */}
                 <div className="col-span-2 sm:col-span-1">
                     <div className="relative h-[72px] w-[72px] md:h-[84px] md:w-[84px] mb-4">
-                        <Image src="/img/logo.png" alt="Noor Banu Dhaka" fill loading="lazy" sizes="84px" className="object-contain" />
+                        <Image src="/img/logo.png" alt="Noor Banu" fill loading="lazy" sizes="84px" className="object-contain" />
                     </div>
                     <p className="text-muslin-cream/90 text-sm md:text-[15px] leading-relaxed mb-5 max-w-sm">
-                        Bringing back the best of Dhaka heritage. We make beautiful clothes for the modern monarch. Made in Dhaka, delivered to your home with love.
+                        Bringing the best of Dhaka&apos;s heritage to you: sharara sets, lehengas, sarees and three pieces, delivered across Australia.
                     </p>
                     <div className="flex gap-3">
                         {socials.map(({ name, href, Icon }) => (
@@ -104,12 +96,12 @@ export function Footer() {
                 </div>
 
                 {/* On phones the two link lists sit side by side, with contact details below. */}
-                <div className="sm:order-2 lg:order-none"><LinkColumn title="Royal Boutique" links={shopLinks} /></div>
-                <div className="sm:order-3 lg:order-none"><LinkColumn title="Talk To Us" links={HELP_LINKS} /></div>
+                <div className="sm:order-2 lg:order-none"><LinkColumn title="Shop" links={shopLinks} /></div>
+                <div className="sm:order-3 lg:order-none"><LinkColumn title="Help" links={HELP_LINKS} /></div>
 
                 {/* Contact */}
                 <div className="col-span-2 sm:col-span-1 sm:order-1 lg:order-none">
-                    <h4 className={HEADING}>Find Us</h4>
+                    <h4 className={HEADING}>Contact</h4>
                     <ul className="space-y-3.5 text-sm md:text-[15px] text-muslin-cream/90">
                         {contacts.map(({ Icon, text, href, external }) => (
                             <li key={text} className="flex items-start gap-3">
@@ -132,8 +124,11 @@ export function Footer() {
             </div>
 
             <div className="border-t border-white/15 py-5 text-center px-16 md:px-20">
-                <p className="text-muslin-cream/80 text-xs md:text-sm">
-                    &copy; {new Date().getFullYear()} Noor Banu Palace • Dhaka. Crafted for the Nawabi Spirit.
+                <p className="text-muslin-cream/80 text-xs md:text-sm flex flex-wrap justify-center gap-x-4 gap-y-1">
+                    <span>&copy; {new Date().getFullYear()} {SITE_NAME}</span>
+                    {settings.abn?.trim() && <span>ABN {settings.abn}</span>}
+                    <Link href="/privacy" className="underline underline-offset-4 hover:text-gold-accent">Privacy policy</Link>
+                    <Link href="/terms" className="underline underline-offset-4 hover:text-gold-accent">Terms</Link>
                 </p>
             </div>
         </footer>

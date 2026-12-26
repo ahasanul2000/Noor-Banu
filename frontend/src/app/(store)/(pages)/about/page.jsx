@@ -51,11 +51,11 @@ export default function AboutPage() {
                         <div className="pt-8 grid grid-cols-2 gap-8">
                             <div>
                                 <h4 className="font-serif text-2xl text-heritage-gold mb-2">100+</h4>
-                                <p className="text-xs uppercase tracking-widest text-emerald-royal/60">Master Weavers</p>
+                                <p className="text-xs uppercase tracking-widest text-emerald-royal/75">Master Weavers</p>
                             </div>
                             <div>
                                 <h4 className="font-serif text-2xl text-heritage-gold mb-2">300+</h4>
-                                <p className="text-xs uppercase tracking-widest text-emerald-royal/60">Years of Legacy</p>
+                                <p className="text-xs uppercase tracking-widest text-emerald-royal/75">Years of Legacy</p>
                             </div>
                         </div>
                     </div>

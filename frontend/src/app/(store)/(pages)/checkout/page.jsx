@@ -15,6 +15,9 @@ import { useAuth } from "@/context/AuthContext";
 import { loadStripe } from "@stripe/stripe-js";
 import { Elements } from "@stripe/react-stripe-js";
 import { api } from "@/lib/api";
+import { AREA_HELP, DELIVERY_TIMES, POSTCODE, SHIPPING_AREAS, STATES } from "@/lib/orderStatus";
+import { normalisePhone, PHONE } from "@/lib/phone";
+import { forgetPayingOrder, savePayingOrder, savePlacedOrder } from "@/lib/placedOrder";
 import { cn, formatPrice, getOptimizedImage } from "@/lib/utils";
 import { toOrderItems, useCheckoutQuote } from "@/hooks/useCheckoutQuote";
 import { StripeCardForm } from "@/components/checkout/StripeCardForm";
@@ -24,11 +27,10 @@ const STRIPE_PK = process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY;
 const stripePromise = STRIPE_PK ? loadStripe(STRIPE_PK) : null;
 
 const INFO_KEY = "noorbanu_checkout_info";
-const PHONE_RE = /^[+(]?[0-9][0-9\s\-()]{5,19}$/;
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const FIELD_ORDER = ["customer_name", "customer_phone", "customer_email", "shipping_address", "city", "shipping_area", "note"];
-
-const normalisePhone = (value) => value.replace(/[\s-]/g, "");
+// Remembered in the browser for the next order.
+const SAVED_FIELDS = ["customer_name", "customer_phone", "customer_email", "shipping_address", "city", "state", "postcode", "shipping_area"];
+const FIELD_ORDER = [...SAVED_FIELDS, "note"];
 
 function loadSavedInfo() {
     try {
@@ -41,27 +43,29 @@ function loadSavedInfo() {
 
 function saveInfo(form) {
     try {
-        const { customer_name, customer_phone, shipping_address, city, shipping_area } = form;
-        localStorage.setItem(INFO_KEY, JSON.stringify({ customer_name, customer_phone, shipping_address, city, shipping_area }));
+        localStorage.setItem(INFO_KEY, JSON.stringify(Object.fromEntries(SAVED_FIELDS.map((name) => [name, form[name]]))));
     } catch { /* storage unavailable */ }
 }
 
 function validate(form) {
     const errors = {};
     if (!form.customer_name.trim()) errors.customer_name = "Please enter your full name.";
-    const phone = normalisePhone(form.customer_phone);
-    if (!phone) errors.customer_phone = "Please enter your phone number.";
-    else if (!PHONE_RE.test(phone)) errors.customer_phone = "Please enter a valid phone number.";
-    if (form.customer_email.trim() && !EMAIL_RE.test(form.customer_email.trim())) errors.customer_email = "Please enter a valid email address.";
-    if (!form.shipping_address.trim()) errors.shipping_address = "Please enter your full delivery address.";
-    if (!form.city.trim()) errors.city = "Please enter your city or district.";
+    if (!form.customer_phone.trim()) errors.customer_phone = "Please enter your phone number.";
+    else if (!PHONE.test(normalisePhone(form.customer_phone))) errors.customer_phone = "Please enter a valid phone number (e.g. 0412 345 678).";
+    if (!form.customer_email.trim()) errors.customer_email = "Please enter your email address.";
+    else if (!EMAIL_RE.test(form.customer_email.trim())) errors.customer_email = "Please enter a valid email address.";
+    if (!form.shipping_address.trim()) errors.shipping_address = "Please enter your street address.";
+    if (!form.city.trim()) errors.city = "Please enter your suburb or town.";
+    if (!form.state) errors.state = "Please choose your state or territory.";
+    if (!form.postcode.trim()) errors.postcode = "Please enter your postcode.";
+    else if (!POSTCODE.test(form.postcode.trim())) errors.postcode = "A postcode has 4 digits (e.g. 2000).";
     if (!form.shipping_area) errors.shipping_area = "Please choose a delivery area.";
     return errors;
 }
 
 const inputClass = (hasError) =>
     cn(
-        "w-full bg-white border px-4 py-3.5 text-base md:text-sm text-emerald-royal outline-none transition-colors placeholder:text-emerald-royal/30",
+        "w-full bg-white border px-4 py-3.5 text-base md:text-sm text-emerald-royal outline-none transition-colors placeholder:text-emerald-royal/60",
         "focus:border-heritage-gold focus:ring-1 focus:ring-heritage-gold/40",
         hasError ? "border-red-400" : "border-emerald-royal/20"
     );
@@ -69,12 +73,12 @@ const inputClass = (hasError) =>
 function Field({ id, label, required, error, hint, children, className }) {
     return (
         <div className={className}>
-            <label htmlFor={id} className="block text-[11px] uppercase tracking-widest font-bold text-emerald-royal/70 mb-2">
+            <label htmlFor={id} className="block text-[11px] uppercase tracking-widest font-bold text-emerald-royal/75 mb-2">
                 {label}
-                {required ? <span className="text-deep-maroon ml-1" aria-hidden="true">*</span> : <span className="ml-1 normal-case tracking-normal font-normal text-emerald-royal/40">(optional)</span>}
+                {required ? <span className="text-deep-maroon ml-1" aria-hidden="true">*</span> : <span className="ml-1 normal-case tracking-normal font-normal text-emerald-royal/75">(optional)</span>}
             </label>
             {children}
-            {hint && !error && <p id={`${id}-hint`} className="mt-1.5 text-xs text-emerald-royal/50">{hint}</p>}
+            {hint && !error && <p id={`${id}-hint`} className="mt-1.5 text-xs text-emerald-royal/75">{hint}</p>}
             {error && (
                 <p id={`${id}-error`} className="mt-1.5 text-xs text-red-600 flex items-center gap-1.5" role="alert">
                     <AlertCircle size={13} className="shrink-0" aria-hidden="true" />
@@ -99,13 +103,9 @@ function CheckoutForm({ onPlaced }) {
     const [form, setForm] = useState(() => {
         const saved = loadSavedInfo();
         return {
-            customer_name: saved.customer_name || "",
-            customer_phone: saved.customer_phone || "",
-            customer_email: "",
-            shipping_address: saved.shipping_address || "",
-            city: saved.city || "",
-            shipping_area: ["inside_dhaka", "outside_dhaka"].includes(saved.shipping_area) ? saved.shipping_area : "",
-            note: "",
+            ...Object.fromEntries(FIELD_ORDER.map((name) => [name, typeof saved[name] === "string" ? saved[name] : ""])),
+            state: saved.state in STATES ? saved.state : "",
+            shipping_area: saved.shipping_area in SHIPPING_AREAS ? saved.shipping_area : "",
         };
     });
     // Fill blanks from the signed-in customer's profile once it is available.
@@ -120,6 +120,8 @@ function CheckoutForm({ onPlaced }) {
             customer_email: f.customer_email || user.email || "",
             shipping_address: f.shipping_address || user.address || "",
             city: f.city || user.city || "",
+            state: f.state || user.state || "",
+            postcode: f.postcode || user.postcode || "",
             shipping_area: f.shipping_area || user.shipping_area || "",
         }));
     }
@@ -199,13 +201,8 @@ function CheckoutForm({ onPlaced }) {
         setSubmitting(true);
 
         const payload = {
-            ...form,
-            customer_name: form.customer_name.trim(),
+            ...Object.fromEntries(FIELD_ORDER.map((name) => [name, form[name].trim()])),
             customer_phone: normalisePhone(form.customer_phone),
-            customer_email: form.customer_email.trim() || null,
-            shipping_address: form.shipping_address.trim(),
-            city: form.city.trim(),
-            note: form.note.trim() || null,
             coupon_code: appliedCoupon && !couponFailed ? appliedCoupon : null,
             items: toOrderItems(cartItems),
         };
@@ -235,16 +232,18 @@ function CheckoutForm({ onPlaced }) {
         }
 
         saveInfo(payload);
+        const order = { ...res.data, customer_email: payload.customer_email, email_confirmation: res.email_confirmation };
 
         if (paymentMethod === "card") {
             // Order is created (unpaid); show the Stripe card form to confirm payment.
-            setCardOrder(res.data);
+            savePayingOrder(order);
+            setCardOrder(order);
             setCardClientSecret(res.client_secret);
             setSubmitting(false);
             return;
         }
 
-        onPlaced(res.data);
+        onPlaced(order);
     };
 
     // Closing the card form cancels the unpaid order, so its items go back on sale straight away.
@@ -252,9 +251,10 @@ function CheckoutForm({ onPlaced }) {
     const cancelCard = async () => {
         const res = await api.cancelPaymentIntent(cardClientSecret);
         if (["paid", "processing"].includes(res.data?.status)) {
-            onPlaced(cardOrder); // the payment had already gone through
+            onPlaced({ ...cardOrder, payment: res.data.status }); // the payment had already gone through
             return;
         }
+        forgetPayingOrder();
         setCardClientSecret(null);
         setCardOrder(null);
     };
@@ -280,7 +280,7 @@ function CheckoutForm({ onPlaced }) {
                 <section className="bg-white p-6 md:p-8 shadow-md border border-heritage-gold/10" aria-labelledby="delivery-heading">
                     <SectionTitle step={1}><span id="delivery-heading">Delivery Details</span></SectionTitle>
                     {!user && (
-                        <p className="-mt-2 mb-6 text-sm text-emerald-royal/60">
+                        <p className="-mt-2 mb-6 text-sm text-emerald-royal/75">
                             Have an account?{" "}
                             <Link href="/login?next=/checkout" className="font-bold text-emerald-royal underline underline-offset-4 hover:text-heritage-gold">Sign in</Link>
                             {" "}to fill this in automatically and keep your orders in one place. Or simply continue as a guest.
@@ -303,7 +303,7 @@ function CheckoutForm({ onPlaced }) {
                                 placeholder="e.g. Ayesha Rahman"
                             />
                         </Field>
-                        <Field id="customer_phone" label="Mobile number" required error={errors.customer_phone} hint="We'll call this number to confirm your order.">
+                        <Field id="customer_phone" label="Mobile number" required error={errors.customer_phone} hint="In case there is a question about your order or delivery.">
                             <input
                                 id="customer_phone"
                                 name="customer_phone"
@@ -317,16 +317,17 @@ function CheckoutForm({ onPlaced }) {
                                 aria-invalid={Boolean(errors.customer_phone)}
                                 aria-describedby={errors.customer_phone ? "customer_phone-error" : "customer_phone-hint"}
                                 className={inputClass(errors.customer_phone)}
-                                placeholder="01712345678"
+                                placeholder="0412 345 678"
                             />
                         </Field>
-                        <Field id="customer_email" label="Email" error={errors.customer_email}>
+                        <Field id="customer_email" label="Email" required error={errors.customer_email}>
                             <input
                                 id="customer_email"
                                 name="customer_email"
                                 type="email"
                                 inputMode="email"
                                 autoComplete="email"
+                                required
                                 maxLength={150}
                                 value={form.customer_email}
                                 onChange={setField("customer_email")}
@@ -336,47 +337,82 @@ function CheckoutForm({ onPlaced }) {
                                 placeholder="you@example.com"
                             />
                         </Field>
-                        <Field id="shipping_address" label="Full address" required error={errors.shipping_address} className="sm:col-span-2" hint="House / road / area / landmark">
+                        <Field id="shipping_address" label="Street address" required error={errors.shipping_address} className="sm:col-span-2" hint="With the unit or apartment number, if there is one. We deliver within Australia.">
                             <textarea
                                 id="shipping_address"
                                 name="shipping_address"
                                 autoComplete="street-address"
                                 required
-                                rows={3}
+                                rows={2}
                                 maxLength={500}
                                 value={form.shipping_address}
                                 onChange={setField("shipping_address")}
                                 aria-invalid={Boolean(errors.shipping_address)}
                                 aria-describedby={errors.shipping_address ? "shipping_address-error" : "shipping_address-hint"}
                                 className={cn(inputClass(errors.shipping_address), "resize-y")}
-                                placeholder="House 12, Road 5, Dhanmondi"
+                                placeholder="Unit 4, 12 King Street"
                             />
                         </Field>
-                        <Field id="city" label="City / District" required error={errors.city} className="sm:col-span-2">
-                            <input
-                                id="city"
-                                name="city"
-                                type="text"
-                                autoComplete="address-level2"
-                                required
-                                maxLength={100}
-                                value={form.city}
-                                onChange={setField("city")}
-                                aria-invalid={Boolean(errors.city)}
-                                aria-describedby={errors.city ? "city-error" : undefined}
-                                className={inputClass(errors.city)}
-                                placeholder="e.g. Dhaka, Chattogram, Sylhet"
-                            />
-                        </Field>
+                        <div className="sm:col-span-2 grid grid-cols-2 sm:grid-cols-4 gap-5">
+                            <Field id="city" label="Suburb or town" required error={errors.city} className="col-span-2">
+                                <input
+                                    id="city"
+                                    name="city"
+                                    type="text"
+                                    autoComplete="address-level2"
+                                    required
+                                    maxLength={100}
+                                    value={form.city}
+                                    onChange={setField("city")}
+                                    aria-invalid={Boolean(errors.city)}
+                                    aria-describedby={errors.city ? "city-error" : undefined}
+                                    className={inputClass(errors.city)}
+                                    placeholder="e.g. Parramatta"
+                                />
+                            </Field>
+                            <Field id="state" label="State" required error={errors.state}>
+                                <select
+                                    id="state"
+                                    name="state"
+                                    autoComplete="address-level1"
+                                    required
+                                    value={form.state}
+                                    onChange={setField("state")}
+                                    aria-invalid={Boolean(errors.state)}
+                                    aria-describedby={errors.state ? "state-error" : undefined}
+                                    className={cn(inputClass(errors.state), "min-h-[52px]")}
+                                >
+                                    <option value="">Choose…</option>
+                                    {Object.entries(STATES).map(([code, name]) => <option key={code} value={code} title={name}>{code}</option>)}
+                                </select>
+                            </Field>
+                            <Field id="postcode" label="Postcode" required error={errors.postcode}>
+                                <input
+                                    id="postcode"
+                                    name="postcode"
+                                    type="text"
+                                    inputMode="numeric"
+                                    autoComplete="postal-code"
+                                    required
+                                    maxLength={4}
+                                    value={form.postcode}
+                                    onChange={setField("postcode")}
+                                    aria-invalid={Boolean(errors.postcode)}
+                                    aria-describedby={errors.postcode ? "postcode-error" : undefined}
+                                    className={inputClass(errors.postcode)}
+                                    placeholder="2150"
+                                />
+                            </Field>
+                        </div>
 
                         <fieldset className="sm:col-span-2" aria-describedby={errors.shipping_area ? "shipping_area-error" : undefined}>
-                            <legend className="block text-[11px] uppercase tracking-widest font-bold text-emerald-royal/70 mb-2">
+                            <legend className="block text-[11px] uppercase tracking-widest font-bold text-emerald-royal/75 mb-2">
                                 Delivery area<span className="text-deep-maroon ml-1" aria-hidden="true">*</span>
                             </legend>
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                                 {[
-                                    { value: "inside_dhaka", label: "Metro", charge: insideCharge, eta: "2–5 business days" },
-                                    { value: "outside_dhaka", label: "Regional", charge: outsideCharge, eta: "5–10 business days" },
+                                    { value: "inside_dhaka", charge: insideCharge },
+                                    { value: "outside_dhaka", charge: outsideCharge },
                                 ].map((opt) => {
                                     const checked = form.shipping_area === opt.value;
                                     return (
@@ -400,8 +436,9 @@ function CheckoutForm({ onPlaced }) {
                                                 className="w-5 h-5 accent-emerald-royal"
                                             />
                                             <span className="flex-1">
-                                                <span className="block text-sm font-bold text-emerald-royal">{opt.label}</span>
-                                                <span className="block text-xs text-emerald-royal/50">{opt.eta}</span>
+                                                <span className="block text-sm font-bold text-emerald-royal">{SHIPPING_AREAS[opt.value]}</span>
+                                                <span className="block text-xs text-emerald-royal/75">{AREA_HELP[opt.value]}</span>
+                                                <span className="block text-xs text-emerald-royal/75">{DELIVERY_TIMES[opt.value]}</span>
                                             </span>
                                             <span className="text-sm font-bold text-heritage-gold">
                                                 {freeDelivery ? <span className="text-emerald-royal">Free</span> : opt.charge ? formatPrice(opt.charge) : ""}
@@ -427,7 +464,7 @@ function CheckoutForm({ onPlaced }) {
                                 value={form.note}
                                 onChange={setField("note")}
                                 className={cn(inputClass(errors.note), "resize-y")}
-                                placeholder="Anything we should know? e.g. preferred delivery time"
+                                placeholder="Anything we should know? e.g. leave it at the front door"
                             />
                         </Field>
                     </div>
@@ -443,12 +480,13 @@ function CheckoutForm({ onPlaced }) {
                             <CreditCard size={24} className="text-heritage-gold shrink-0" aria-hidden="true" />
                             <span>
                                 <span className="block text-sm font-bold text-emerald-royal">Card (online)</span>
-                                <span className="block text-xs text-emerald-royal/60">Visa, Mastercard, Apple Pay, Google Pay. Secured by Stripe.</span>
+                                <span className="block text-xs text-emerald-royal/75">Visa, Mastercard, Apple Pay, Google Pay. Secured by Stripe.</span>
                             </span>
                         </label>
                         {cardNotReady && (
                             <p className="text-xs text-deep-maroon border border-deep-maroon/20 bg-deep-maroon/5 p-3" role="status">
-                                Card payment is being set up and will be available shortly.
+                                Card payment isn&apos;t open yet. To order now, please{" "}
+                                <Link href="/contact" className="font-bold underline underline-offset-2">send us a message</Link>.
                             </p>
                         )}
                         {codEnabled && (
@@ -457,7 +495,7 @@ function CheckoutForm({ onPlaced }) {
                             <Banknote size={24} className="text-heritage-gold shrink-0" aria-hidden="true" />
                             <span>
                                 <span className="block text-sm font-bold text-emerald-royal">Cash on Delivery</span>
-                                <span className="block text-xs text-emerald-royal/60">Pay when you receive your order.</span>
+                                <span className="block text-xs text-emerald-royal/75">Pay when you receive your order.</span>
                             </span>
                         </label>
                         )}
@@ -482,13 +520,13 @@ function CheckoutForm({ onPlaced }) {
                                 <li key={item.key} className="flex gap-4">
                                     <div className="relative w-16 h-20 shrink-0 bg-muslin-cream">
                                         <Image src={getOptimizedImage(item.image)} alt={item.name} fill sizes="64px" className="object-cover" />
-                                        <span className="absolute -top-2 -right-2 bg-emerald-royal text-white text-[10px] font-bold w-5 h-5 rounded-full flex items-center justify-center">
+                                        <span className="absolute -top-2 -right-2 bg-emerald-royal text-white text-[11px] font-bold w-5 h-5 rounded-full flex items-center justify-center">
                                             {item.quantity}
                                         </span>
                                     </div>
                                     <div className="flex-1 min-w-0">
                                         <p className="text-sm font-serif text-emerald-royal leading-snug">{item.name}</p>
-                                        <p className="text-[11px] text-emerald-royal/60 space-x-2">
+                                        <p className="text-[11px] text-emerald-royal/75 space-x-2">
                                             {item.size && <span>Size {item.size}</span>}
                                             {item.color && <span>{item.color}</span>}
                                             <span>Qty {item.quantity}</span>
@@ -503,7 +541,7 @@ function CheckoutForm({ onPlaced }) {
 
                     {/* Coupon */}
                     <div className="mb-6 pb-6 border-b border-emerald-royal/10">
-                        <label htmlFor="coupon_code" className="block text-[11px] uppercase tracking-widest font-bold text-emerald-royal/70 mb-2">
+                        <label htmlFor="coupon_code" className="block text-[11px] uppercase tracking-widest font-bold text-emerald-royal/75 mb-2">
                             Coupon code
                         </label>
                         {appliedCoupon && !couponFailed ? (
@@ -577,7 +615,7 @@ function CheckoutForm({ onPlaced }) {
                             <dt className="flex items-center gap-1.5"><Truck size={14} aria-hidden="true" /> Delivery</dt>
                             <dd>
                                 {!form.shipping_area ? (
-                                    <span className="text-xs italic text-emerald-royal/50">Select delivery area</span>
+                                    <span className="text-xs italic text-emerald-royal/75">Select delivery area</span>
                                 ) : shipping === null ? (
                                     "—"
                                 ) : shipping === 0 ? (
@@ -591,7 +629,7 @@ function CheckoutForm({ onPlaced }) {
                             <dt>Total</dt>
                             <dd>{formatPrice(total)}</dd>
                         </div>
-                        <p className="text-[11px] text-emerald-royal/60 text-right">
+                        <p className="text-[11px] text-emerald-royal/75 text-right">
                             {paymentMethod === "card" ? "Pay securely by card" : "Pay in cash when your order arrives"}
                         </p>
                     </dl>
@@ -628,9 +666,11 @@ function CheckoutForm({ onPlaced }) {
                             </>
                         )}
                     </button>
-                    <p className="text-[11px] text-center text-emerald-royal/50 mt-4">
+                    <p className="text-[11px] text-center text-emerald-royal/75 mt-4">
                         By placing your order you agree to our{" "}
+                        <Link href="/terms" className="underline hover:text-heritage-gold">terms</Link> and{" "}
                         <Link href="/shipping-returns" className="underline hover:text-heritage-gold">delivery &amp; returns policy</Link>.
+                        We use your details as described in our <Link href="/privacy" className="underline hover:text-heritage-gold">privacy policy</Link>.
                     </p>
                 </div>
             </aside>
@@ -642,17 +682,19 @@ function CheckoutForm({ onPlaced }) {
                 <div className="w-full max-w-md bg-white shadow-2xl border border-heritage-gold/20 p-6 md:p-8 max-h-[90vh] overflow-y-auto">
                     <div className="flex items-center justify-between mb-5">
                         <h2 className="text-lg font-bold text-emerald-royal">Pay by card</h2>
-                        <span className="text-sm font-bold text-emerald-royal tabular-nums">{formatPrice(total)}</span>
+                        <span className="text-sm font-bold text-emerald-royal tabular-nums">{formatPrice(cardOrder.total)}</span>
                     </div>
                     <Elements stripe={stripePromise} options={{ clientSecret: cardClientSecret, appearance: { theme: "stripe" } }}>
                         <StripeCardForm
-                            amountLabel={formatPrice(total)}
-                            returnUrl={typeof window !== "undefined" ? `${window.location.origin}/checkout/success?order=${encodeURIComponent(cardOrder?.order_number ?? "")}` : "/checkout/success"}
-                            onPaid={() => onPlaced(cardOrder)}
+                            amountLabel={formatPrice(cardOrder.total)}
+                            returnUrl={`${window.location.origin}/checkout/success?order=${encodeURIComponent(cardOrder.order_number)}`}
+                            onPaid={(status) => onPlaced({ ...cardOrder, payment: status === "succeeded" ? "paid" : "processing" })}
                             onCancel={cancelCard}
                         />
                     </Elements>
-                    <p className="mt-4 text-[11px] text-center text-emerald-royal/50">Test mode — use card 4242 4242 4242 4242, any future date and CVC.</p>
+                    {STRIPE_PK.startsWith("pk_test_") && (
+                        <p className="mt-4 text-[11px] text-center text-emerald-royal/75">Test mode — use card 4242 4242 4242 4242, any future date and CVC.</p>
+                    )}
                 </div>
             </div>
         )}
@@ -665,9 +707,7 @@ export default function CheckoutPage() {
     const [placedOrder, setPlacedOrder] = useState(null);
 
     const handlePlaced = (order) => {
-        try {
-            sessionStorage.setItem("noorbanu_last_order", JSON.stringify(order));
-        } catch { /* storage unavailable */ }
+        savePlacedOrder(order);
         setPlacedOrder(order);
         clearCart();
         router.push(`/checkout/success?order=${encodeURIComponent(order.order_number)}`);
@@ -679,7 +719,7 @@ export default function CheckoutPage() {
             <div className="text-center py-20 bg-white shadow-xl border border-heritage-gold/20" role="status">
                 <CheckCircle2 size={48} className="mx-auto text-emerald-royal mb-4" aria-hidden="true" />
                 <p className="text-lg font-serif text-emerald-royal">Order {placedOrder.order_number} placed!</p>
-                <p className="text-sm text-emerald-royal/60 mt-2">Taking you to your confirmation…</p>
+                <p className="text-sm text-emerald-royal/75 mt-2">Taking you to your confirmation…</p>
             </div>
         );
     } else if (!hydrated) {
@@ -691,7 +731,7 @@ export default function CheckoutPage() {
     } else if (cartItems.length === 0) {
         content = (
             <div className="text-center py-20 bg-white shadow-xl border border-heritage-gold/20">
-                <p className="text-lg text-emerald-royal/60 mb-8 font-serif">Your bag is empty — add something beautiful first.</p>
+                <p className="text-lg text-emerald-royal/75 mb-8 font-serif">Your bag is empty — add something beautiful first.</p>
                 <Link
                     href="/shop"
                     className="inline-block px-8 py-3 bg-emerald-royal text-white uppercase tracking-widest text-xs font-bold hover:bg-heritage-gold transition-colors shadow-lg"
@@ -710,10 +750,10 @@ export default function CheckoutPage() {
 
             <div className="pt-nav pb-16 max-w-7xl mx-auto px-4 md:px-6">
                 <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="mb-8 text-center">
-                    <p className="text-[10px] uppercase tracking-[0.3em] font-bold text-heritage-gold mb-2">Secure Checkout</p>
+                    <p className="text-[11px] uppercase tracking-[0.3em] font-bold text-heritage-gold mb-2">Secure Checkout</p>
                     <h1 className="text-3xl md:text-5xl font-serif text-emerald-royal">Checkout</h1>
                     {!placedOrder && hydrated && cartItems.length > 0 && (
-                        <Link href="/cart" className="inline-flex items-center gap-1.5 mt-4 text-xs uppercase tracking-widest font-bold text-emerald-royal/60 hover:text-heritage-gold">
+                        <Link href="/cart" className="inline-flex items-center gap-1.5 mt-4 text-xs uppercase tracking-widest font-bold text-emerald-royal/75 hover:text-heritage-gold">
                             <ArrowLeft size={14} aria-hidden="true" /> Back to bag
                         </Link>
                     )}

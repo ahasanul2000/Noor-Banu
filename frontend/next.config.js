@@ -65,9 +65,8 @@ const nextConfig = {
         // The optimizer fetches and decodes whatever these hosts serve, so keep this list short.
         remotePatterns: [
             { protocol: "https", hostname: BLOB_IMAGE_HOST },
-            // Placeholders for a missing photo (lib/utils.js, Testimonials.jsx).
+            // Placeholder for a missing photo (lib/utils.js).
             { protocol: "https", hostname: "picsum.photos" },
-            { protocol: "https", hostname: "i.pravatar.cc" },
         ],
     },
 };

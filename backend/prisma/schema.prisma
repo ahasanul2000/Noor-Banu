@@ -20,7 +20,11 @@ model User {
   is_admin          Boolean    @default(false)
   phone             String?    @unique
   address           String?
+  /// Suburb or town.
   city              String?
+  /// NSW, VIC, … (STATES in src/lib/orderStatus.js)
+  state             String?
+  postcode          String?
   shipping_area     String?
   created_at        DateTime   @default(now()) @db.Timestamptz(3)
   updated_at        DateTime   @default(now()) @updatedAt @db.Timestamptz(3)
@@ -129,6 +133,22 @@ model Subscriber {
   @@map("subscribers")
 }
 
+/// A message sent with the form on the contact page.
+model ContactMessage {
+  id         Int      @id @default(autoincrement())
+  name       String
+  email      String
+  phone      String?
+  topic      String?
+  message    String
+  is_read    Boolean  @default(false)
+  created_at DateTime @default(now()) @db.Timestamptz(3)
+  updated_at DateTime @default(now()) @updatedAt @db.Timestamptz(3)
+
+  @@index([is_read])
+  @@map("contact_messages")
+}
+
 model Order {
   id               Int         @id @default(autoincrement())
   user_id          Int?
@@ -138,7 +158,11 @@ model Order {
   customer_email   String?
   customer_phone   String?
   shipping_address String?
+  /// Suburb or town.
   city             String?
+  /// NSW, VIC, … (STATES in src/lib/orderStatus.js). Null on orders from before the shop sold in Australia.
+  state            String?
+  postcode         String?
   shipping_area    String?
   note             String?
   admin_note       String?

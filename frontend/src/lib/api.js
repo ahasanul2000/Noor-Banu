@@ -83,7 +83,8 @@ export function getAuthToken() {
 /**
  * Request that reports failures instead of swallowing them, for forms (checkout, tracking, account).
  * Sends the customer's token when signed in, so orders are linked to their account.
- * Resolves to { ok, status, data, meta, token, message, errors } — errors is Laravel's { field: [messages] } map.
+ * Resolves to { ok, status, data, message, errors } and what some endpoints add: meta, token, client_secret,
+ * email_confirmation (is a confirmation e-mail sent?). errors is Laravel's { field: [messages] } map.
  */
 export async function requestApi(endpoint, { method = 'GET', body } = {}) {
     const token = getAuthToken();
@@ -107,7 +108,8 @@ export async function requestApi(endpoint, { method = 'GET', body } = {}) {
             return { ok: false, status: response.status, data: null, message, errors: json.errors || {} };
         }
 
-        return { ok: true, status: response.status, data: json.data ?? json, meta: json.meta, token: json.token, message: json.message, client_secret: json.client_secret, errors: {} };
+        const { data = json, meta, token: newToken, message, client_secret, email_confirmation } = json;
+        return { ok: true, status: response.status, data, meta, token: newToken, message, client_secret, email_confirmation, errors: {} };
     } catch {
         return { ok: false, status: 0, data: null, message: 'Could not reach the store. Check your connection and try again.', errors: {} };
     }
@@ -151,6 +153,7 @@ export const api = {
     createPaymentIntent: (body) => requestApi('checkout/payment-intent', { method: 'POST', body }),
     /** The customer closed the card form. Resolves to { data: { status } }: "cancelled", "paid" or "processing". */
     cancelPaymentIntent: (clientSecret) => requestApi('checkout/payment-intent/cancel', { method: 'POST', body: { client_secret: clientSecret } }),
+    sendMessage: (body) => requestApi('contact', { method: 'POST', body }),
     trackOrder: (orderNumber, phone) => requestApi(`orders/track${toQuery({ order_number: orderNumber, phone })}`),
     // Customer accounts
     register: (body) => requestApi('auth/register', { method: 'POST', body }),

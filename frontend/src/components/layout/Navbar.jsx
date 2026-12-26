@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import { useStore } from "@/context/StoreContext";
 import { useAuth } from "@/context/AuthContext";
 import { api } from "@/lib/api";
+import { getContact } from "@/lib/contact";
 import { Heart, ShoppingBag, Menu, X, Search, ChevronDown, LayoutGrid, Truck, UserRound } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { clsx } from "clsx";
@@ -93,6 +94,7 @@ export function Navbar() {
         : FALLBACK_CATEGORIES;
 
     const announcement = settings?.announcement_text;
+    const { phone, phoneHref } = getContact(settings);
 
     const handleSearch = (e) => {
         e.preventDefault();
@@ -119,7 +121,7 @@ export function Navbar() {
             )}
         >
             {announcement && !isScrolled && (
-                <div className="w-full bg-emerald-royal text-muslin-cream text-[10px] md:text-[11px] tracking-[0.15em] uppercase text-center px-4 py-1 truncate">
+                <div className="w-full bg-emerald-royal text-muslin-cream text-[11px] tracking-[0.15em] uppercase text-center px-4 py-1 truncate">
                     {announcement}
                 </div>
             )}
@@ -169,7 +171,7 @@ export function Navbar() {
                                         className="absolute top-full left-0 mt-4 w-[600px] bg-white shadow-2xl border-t-2 border-heritage-gold p-8 grid grid-cols-2 gap-10"
                                     >
                                         <div>
-                                            <h4 className="text-xs uppercase tracking-widest font-bold text-heritage-gold mb-6 border-b border-heritage-gold/10 pb-2">Royal Collections</h4>
+                                            <h4 className="text-xs uppercase tracking-widest font-bold text-heritage-gold mb-6 border-b border-heritage-gold/10 pb-2">Collections</h4>
                                             <ul className="space-y-4">
                                                 <li>
                                                     <Link
@@ -187,7 +189,7 @@ export function Navbar() {
                                                         <Link
                                                             href={cat.href}
                                                             onClick={() => setActiveDropdown(null)}
-                                                            className="text-sm text-emerald-royal/70 hover:text-heritage-gold transition-colors font-medium flex items-center group/item"
+                                                            className="text-sm text-emerald-royal/75 hover:text-heritage-gold transition-colors font-medium flex items-center group/item"
                                                         >
                                                             <span className="mr-3 text-lg opacity-40 group-hover/item:opacity-100 transition-opacity">{cat.icon}</span>
                                                             {cat.name}
@@ -200,14 +202,14 @@ export function Navbar() {
                                         <div className="bg-emerald-royal/5 p-8 flex flex-col justify-between rounded-xl">
                                             <div>
                                                 <p className="font-serif text-xl text-emerald-royal mb-2 italic">The Royal Selection</p>
-                                                <p className="text-xs text-emerald-royal/50 leading-relaxed font-light">Explore the legendary looms of Bengal. Each piece is a testament to hundred-year-old heritage.</p>
+                                                <p className="text-sm text-emerald-royal/80 leading-relaxed">See everything in the shop, from sharara sets and lehengas to sarees and three pieces.</p>
                                             </div>
                                             <Link
                                                 href="/shop"
                                                 onClick={() => setActiveDropdown(null)}
-                                                className="text-[10px] uppercase tracking-[0.3em] font-bold text-white bg-emerald-royal px-6 py-3 text-center hover:bg-heritage-gold transition-all gold-gradient-bg"
+                                                className="text-[11px] uppercase tracking-[0.3em] font-bold text-white bg-emerald-royal px-6 py-3 text-center hover:bg-heritage-gold transition-all gold-gradient-bg"
                                             >
-                                                View The Full Palace
+                                                View all products
                                             </Link>
                                         </div>
                                     </motion.div>
@@ -282,7 +284,7 @@ export function Navbar() {
                                             value={searchQuery}
                                             onChange={(e) => setSearchQuery(e.target.value)}
                                             onKeyDown={(e) => e.key === "Escape" && setIsSearchOpen(false)}
-                                            className="w-full text-xs p-2 outline-none text-emerald-royal bg-transparent placeholder:text-emerald-royal/30"
+                                            className="w-full text-xs p-2 outline-none text-emerald-royal bg-transparent placeholder:text-emerald-royal/60"
                                             autoFocus
                                         />
                                         <button type="submit" className="p-2 text-emerald-royal hover:text-heritage-gold" aria-label="Search">
@@ -341,7 +343,7 @@ export function Navbar() {
                         >
                             <Heart size={20} className={wishlistItems.size > 0 ? "fill-deep-maroon text-deep-maroon" : "text-emerald-royal"} />
                             {wishlistItems.size > 0 && (
-                                <span className="absolute -top-1 -right-1 bg-deep-maroon text-white text-[8px] w-3 h-3 rounded-full flex items-center justify-center font-bold">
+                                <span className="absolute -top-1 -right-1 bg-deep-maroon text-white text-[11px] w-3 h-3 rounded-full flex items-center justify-center font-bold">
                                     {wishlistItems.size}
                                 </span>
                             )}
@@ -353,8 +355,8 @@ export function Navbar() {
                             aria-label={`View Shopping Bag (${cartCount} items)`}
                         >
                             <ShoppingBag size={18} />
-                            <span className="text-[10px] uppercase tracking-[0.1em] font-bold hidden sm:inline">Bag</span>
-                            <span className="bg-white text-emerald-royal text-[9px] font-bold px-1.5 py-0.5 rounded-full min-w-[16px] text-center">
+                            <span className="text-[11px] uppercase tracking-[0.1em] font-bold hidden sm:inline">Bag</span>
+                            <span className="bg-white text-emerald-royal text-[11px] font-bold px-1.5 py-0.5 rounded-full min-w-[16px] text-center">
                                 {cartCount}
                             </span>
                         </Link>
@@ -388,7 +390,7 @@ export function Navbar() {
                                         <span className="brand-wordmark text-sm">Noor Banu</span>
                                     </span>
                                 </Link>
-                                <button onClick={() => setIsMobileMenuOpen(false)} className="text-emerald-royal p-1 border border-emerald-royal/10 rounded-full bg-emerald-royal/5">
+                                <button onClick={() => setIsMobileMenuOpen(false)} aria-label="Close menu" className="text-emerald-royal p-2 border border-emerald-royal/10 rounded-full bg-emerald-royal/5">
                                     <X size={20} />
                                 </button>
                             </div>
@@ -400,7 +402,7 @@ export function Navbar() {
                                         type="search"
                                         enterKeyHint="search"
                                         aria-label="Search products"
-                                        placeholder="Search monarch treasures..."
+                                        placeholder="Search products…"
                                         value={searchQuery}
                                         onChange={(e) => setSearchQuery(e.target.value)}
                                         className="w-full bg-muslin-cream/50 border border-emerald-royal/5 rounded-xl py-3 pl-11 pr-4 text-base md:text-sm font-medium outline-none focus:border-heritage-gold/30 focus:bg-white transition-all transition-hover"
@@ -440,7 +442,7 @@ export function Navbar() {
                                         <Heart size={20} className={wishlistItems.size > 0 ? "fill-deep-maroon text-deep-maroon" : "text-emerald-royal"} />
                                         <span>My Wishlist</span>
                                         {wishlistItems.size > 0 && (
-                                            <span className="bg-deep-maroon text-white text-[10px] px-2 py-0.5 rounded-full">{wishlistItems.size}</span>
+                                            <span className="bg-deep-maroon text-white text-[11px] px-2 py-0.5 rounded-full">{wishlistItems.size}</span>
                                         )}
                                     </div>
                                     <ChevronDown size={20} className="-rotate-90 text-heritage-gold/30 group-hover:translate-x-1 transition-transform" />
@@ -487,10 +489,11 @@ export function Navbar() {
                                     </div>
                                 )}
 
-                                <div className="mt-8 text-center">
-                                    <p className="text-[10px] uppercase tracking-[0.3em] text-emerald-royal/40 mb-2">Connect With Us</p>
-                                    <p className="text-xs text-emerald-royal font-serif">{settings?.contact_phone || "+880 1234 567890"}</p>
-                                </div>
+                                {phone && (
+                                    <p className="mt-8 text-center text-sm text-emerald-royal">
+                                        Call us: <a href={phoneHref} className="font-bold underline underline-offset-4">{phone}</a>
+                                    </p>
+                                )}
                             </nav>
 
                             {/* Nested Category Modal for Mobile */}
@@ -506,6 +509,7 @@ export function Navbar() {
                                         <div className="flex items-center gap-3 mb-5 pb-3 border-b border-emerald-royal/5">
                                             <button
                                                 onClick={() => setMobileCategoriesOpen(false)}
+                                                aria-label="Back to the menu"
                                                 className="p-2 -ml-2 text-emerald-royal hover:text-heritage-gold transition-colors"
                                             >
                                                 <X size={24} className="rotate-0 transition-transform" />
@@ -555,12 +559,12 @@ export function Navbar() {
                                                 }}
                                                 className="mt-2 flex items-center justify-center py-3 border-2 border-heritage-gold/20 text-heritage-gold text-xs uppercase font-bold tracking-[0.2em] hover:bg-heritage-gold hover:text-white transition-all rounded-xl"
                                             >
-                                                View All Monarch Collections
+                                                View all products
                                             </Link>
                                         </div>
 
                                         <div className="mt-auto p-6 bg-emerald-royal/5 rounded-2xl">
-                                            <p className="text-xs text-emerald-royal/60 italic text-center">&ldquo;Crafting legacies for the modern Nawabi spirit.&rdquo;</p>
+                                            <p className="text-xs text-emerald-royal/75 text-center">Delivered across Australia</p>
                                         </div>
                                     </motion.div>
                                 )}

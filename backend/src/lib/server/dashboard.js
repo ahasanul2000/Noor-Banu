@@ -1,4 +1,5 @@
 import "server-only";
+import { countToDo } from "./adminQueries";
 import { prisma } from "./db";
 import { plain } from "./serialize";
 import { totalStock } from "./products";
@@ -7,7 +8,7 @@ import { TIME_ZONE } from "@/lib/admin/format";
 
 const LIVE = { status: { notIn: RESTOCKED_STATUSES } }; // orders that still count as sales
 
-/** Start of today / this month / 13 days ago, in shop time (Dhaka). */
+/** Start of today / this month / 13 days ago, in the shop's time zone. */
 async function boundaries() {
     const [row] = await prisma.$queryRaw`
         SELECT
@@ -29,7 +30,7 @@ export async function dashboardData() {
     const [todaySales, monthSales, pending, customers, newCustomers, perDayRows, statusRows, topRows, products, recent] = await Promise.all([
         sumCount({ ...LIVE, created_at: { gte: today } }),
         sumCount({ ...LIVE, created_at: { gte: month } }),
-        prisma.order.count({ where: { status: "pending" } }),
+        countToDo(),
         prisma.user.count({ where: { is_admin: false } }),
         prisma.user.count({ where: { is_admin: false, created_at: { gte: monthAgo } } }),
         prisma.$queryRaw`

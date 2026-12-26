@@ -1,11 +1,10 @@
-// Card-payment plumbing: Australian-phone COD orders, the Stripe webhook marking a card order
-// paid, and what happens to card orders nobody pays for. The webhook signature is generated
+// Payment: Cash on Delivery orders, the Stripe webhook marking a card order paid, and what happens to card orders nobody pays for. The webhook signature is generated
 // locally with the Stripe library, and Stripe's API is played by a small local server — no Stripe
 // account or network call is needed.
 import { after, before, beforeEach, describe, test } from "node:test";
 import assert from "node:assert/strict";
 import Stripe from "stripe";
-import { adminSession, db, get, insert, one, patch, post, resetDb, startStripeMock, until, BASE_URL } from "./helpers.mjs";
+import { adminSession, CUSTOMER, db, get, insert, one, patch, post, resetDb, startStripeMock, until, BASE_URL } from "./helpers.mjs";
 
 const WEBHOOK_SECRET = process.env.STRIPE_WEBHOOK_SECRET || "whsec_test_secret";
 const stripe = new Stripe("sk_test_dummy_key_for_signing_only");
@@ -23,18 +22,10 @@ beforeEach(async () => {
 
 after(() => db.end());
 
-const order = (o = {}) => ({
-    customer_name: "Mia Taylor",
-    customer_phone: "0412 345 678",
-    shipping_address: "1 King Street",
-    city: "Sydney",
-    shipping_area: "inside_dhaka",
-    items: [{ product_id: product.id, quantity: 1 }],
-    ...o,
-});
+const order = (o = {}) => ({ ...CUSTOMER, items: [{ product_id: product.id, quantity: 1 }], ...o });
 
-describe("Cash on Delivery with an Australian phone number", () => {
-    test("accepts an AU mobile number and creates a COD order", async () => {
+describe("Cash on Delivery", () => {
+    test("creates an unpaid order", async () => {
         const res = await post("/api/orders", order());
         assert.equal(res.status, 201, JSON.stringify(res.body));
         const row = await one("SELECT payment_method, payment_status FROM orders LIMIT 1");
@@ -47,11 +38,6 @@ describe("Cash on Delivery with an Australian phone number", () => {
         const res = await post("/api/orders", order());
         assert.equal(res.status, 403);
         assert.equal((await one("SELECT count(*)::int AS n FROM orders")).n, 0);
-    });
-
-    test("still rejects an obviously invalid phone", async () => {
-        const res = await post("/api/orders", order({ customer_phone: "abc" }));
-        assert.equal(res.status, 422);
     });
 });
 

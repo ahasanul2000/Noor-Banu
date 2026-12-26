@@ -39,11 +39,11 @@ export function RelatedProducts({ product, products }) {
                         whileInView={{ opacity: 1, y: 0 }}
                         viewport={{ once: true }}
                     >
-                        <span className="text-heritage-gold text-[10px] md:text-xs uppercase tracking-[0.2em] md:tracking-[0.3em] font-bold">
-                            Heirlooms You May Treasure
+                        <span className="text-heritage-gold text-[11px] md:text-xs uppercase tracking-[0.2em] md:tracking-[0.3em] font-bold">
+                            More to explore
                         </span>
                         <h2 className="text-3xl md:text-4xl font-serif mt-2 md:mt-3 text-emerald-royal">
-                            Heritage Pairings
+                            You May Also Like
                         </h2>
                     </motion.div>
                 </div>

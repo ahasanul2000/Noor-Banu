@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import { adminGet, requireAdminPage } from "@/lib/adminApi";
 import { api } from "@/lib/api";
-import { ORDER_STATUSES, SHIPPING_AREAS } from "@/lib/orderStatus";
+import { ORDER_STATUSES, PAYMENT_METHODS, PAYMENT_STATUSES, SHIPPING_AREAS, suburbLine } from "@/lib/orderStatus";
 import { dateTime, taka } from "@/lib/admin/format";
 import { PrintButton } from "@/components/admin/PrintButton";
 
@@ -33,6 +33,7 @@ export default async function InvoicePage({ params }) {
                             <h1 className="font-serif text-2xl font-semibold text-emerald-royal">{settings.brand_name || "Noor Banu"}</h1>
                             {settings.contact_address && <p className="text-sm text-stone-500">{settings.contact_address}</p>}
                             {settings.contact_phone && <p className="text-sm text-stone-500">{settings.contact_phone}</p>}
+                            {settings.abn && <p className="text-sm text-stone-500">ABN {settings.abn}</p>}
                         </div>
                     </div>
                     <div className="text-right">
@@ -49,7 +50,8 @@ export default async function InvoicePage({ params }) {
                         <p className="font-bold">{order.customer_name}</p>
                         <p>{order.customer_phone}</p>
                         <p className="whitespace-pre-line">{order.shipping_address}</p>
-                        <p>{order.city} — {SHIPPING_AREAS[order.shipping_area] ?? order.shipping_area}</p>
+                        <p>{suburbLine(order)}</p>
+                        <p className="text-stone-500">{SHIPPING_AREAS[order.shipping_area] ?? order.shipping_area} delivery</p>
                     </div>
                     <div>
                         <h3 className="text-xs font-bold uppercase tracking-wider text-stone-500 mb-1.5">Note</h3>
@@ -85,6 +87,10 @@ export default async function InvoicePage({ params }) {
                         <tr className="text-lg font-bold"><td colSpan={5} className="pt-2 text-right">Total</td><td className="pt-2 text-right">{taka(order.total)}</td></tr>
                     </tfoot>
                 </table>
+
+                <p className="mt-6 text-sm text-right">
+                    Payment: <b>{PAYMENT_METHODS[order.payment_method] ?? order.payment_method}</b>, {(PAYMENT_STATUSES[order.payment_status] ?? order.payment_status).toLowerCase()}
+                </p>
 
                 {order.payment_method === "cod" && order.payment_status !== "paid" && (
                     <p className="mt-6 rounded-lg border-2 border-dashed border-emerald-royal p-3 text-center font-bold text-emerald-royal">

@@ -59,12 +59,12 @@ export function WishlistModal() {
                                     </div>
                                 ))
                             ) : wishlistedProducts.length === 0 ? (
-                                <div className="text-center text-gray-400 mt-20 flex flex-col items-center">
+                                <div className="text-center text-gray-600 mt-20 flex flex-col items-center">
                                     <div className="w-16 h-16 rounded-full bg-gray-100 flex items-center justify-center mb-4">
                                         <Heart size={32} />
                                     </div>
                                     <p className="font-serif text-lg">Your wishlist is empty</p>
-                                    <p className="text-xs mt-2">Start adding items you love.</p>
+                                    <p className="text-xs mt-2">Tap the heart on a piece to save it here.</p>
                                     <button
                                         onClick={close}
                                         className="mt-6 px-6 py-2 border border-gray-300 text-xs uppercase hover:bg-black hover:text-white transition-colors"
@@ -95,8 +95,8 @@ export function WishlistModal() {
                                                     <h4 className="font-serif text-gray-800 hover:text-heritage-gold transition-colors">{product.name}</h4>
                                                 </Link>
                                                 <p className="text-sm">
-                                                    <span className="text-rose-gold font-bold">{formatPrice(price)}</span>
-                                                    {onSale && <span className="ml-2 text-xs text-gray-400 line-through">{formatPrice(original)}</span>}
+                                                    <span className="text-emerald-royal font-bold">{formatPrice(price)}</span>
+                                                    {onSale && <span className="ml-2 text-xs text-gray-500 line-through">{formatPrice(original)}</span>}
                                                 </p>
                                                 {soldOut ? (
                                                     <span className="text-xs uppercase tracking-wider mt-2 text-deep-maroon font-bold">Sold out</span>
@@ -104,22 +104,22 @@ export function WishlistModal() {
                                                     <Link
                                                         href={href}
                                                         onClick={close}
-                                                        className="text-xs uppercase tracking-wider text-left mt-2 underline text-gray-500 hover:text-black"
+                                                        className="text-xs uppercase tracking-wider text-left mt-2 underline text-gray-600 hover:text-black"
                                                     >
                                                         Choose Size
                                                     </Link>
                                                 ) : (
                                                     <button
                                                         onClick={() => addToCart(product)}
-                                                        className="text-xs uppercase tracking-wider text-left mt-2 underline text-gray-500 hover:text-black"
+                                                        className="text-xs uppercase tracking-wider text-left mt-2 underline text-gray-600 hover:text-black"
                                                     >
-                                                        Move to Cart
+                                                        Add to Bag
                                                     </button>
                                                 )}
                                             </div>
                                             <button
                                                 onClick={() => toggleWishlist(product.id)}
-                                                className="text-gray-400 hover:text-red-500 self-center p-2"
+                                                className="text-gray-500 hover:text-red-600 self-center p-2"
                                                 aria-label={`Remove ${product.name} from wishlist`}
                                             >
                                                 <Trash2 size={18} />

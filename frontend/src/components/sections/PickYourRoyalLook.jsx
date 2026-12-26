@@ -1,17 +1,16 @@
 "use client";
 
 import React from "react";
-import Image from "next/image";
 import { motion, AnimatePresence } from "framer-motion";
 
 import { api } from "@/lib/api";
-import { getOptimizedImage } from "@/lib/utils";
+import { LookTile } from "@/components/ui/LookTile";
 import Skeleton from "@/components/ui/Skeleton";
 
 export function PickYourRoyalLook() {
     const [items, setItems] = React.useState([]);
     const [loading, setLoading] = React.useState(true);
-    const [isExpanded, setIsExpanded] = React.useState(false);
+    const [hasMore, setHasMore] = React.useState(false);
 
     const loadLookbooks = async (expanded = false) => {
         setLoading(true);
@@ -20,6 +19,7 @@ export function PickYourRoyalLook() {
         const result = await api.getLookbook(1, limit);
         if (result?.data) {
             setItems(result.data);
+            setHasMore(!expanded && result.data.length < (result.meta?.total ?? 0));
         }
         setLoading(false);
     };
@@ -27,11 +27,6 @@ export function PickYourRoyalLook() {
     React.useEffect(() => {
         loadLookbooks(false);
     }, []);
-
-    const handleSeeAll = () => {
-        setIsExpanded(true);
-        loadLookbooks(true);
-    };
 
     if (loading && items.length === 0) {
         return <SectionSkeleton />;
@@ -62,37 +57,24 @@ export function PickYourRoyalLook() {
                                 animate={{ opacity: 1, y: 0 }}
                                 exit={{ opacity: 0, y: -20 }}
                                 transition={{ duration: 0.5, delay: idx * 0.1 }}
-                                className="group relative"
                             >
-                                <div className="aspect-[3/4] overflow-hidden rounded-xl shadow-lg nakshi-border bg-white relative">
-                                    <Image
-                                        src={getOptimizedImage(item.image)}
-                                        alt={item.title}
-                                        fill
-                                        sizes="(max-width: 1024px) 50vw, 25vw"
-                                        className="object-cover transition-transform duration-700 group-hover:scale-110"
-                                    />
-                                    <div className="absolute inset-0 bg-gradient-to-t from-emerald-royal/90 via-emerald-royal/20 to-transparent opacity-100 lg:opacity-0 lg:group-hover:opacity-100 transition-opacity duration-500 flex flex-col justify-end p-3 sm:p-6">
-                                        <p className="text-heritage-gold text-[9px] sm:text-xs tracking-widest uppercase mb-1 sm:mb-2 font-bold transform lg:translate-y-4 lg:group-hover:translate-y-0 transition-transform duration-500 delay-100">
-                                            {item.product?.category?.name || item.category_name}
-                                        </p>
-                                        <h3 className="text-white font-serif text-sm sm:text-xl leading-snug transform lg:translate-y-4 lg:group-hover:translate-y-0 transition-transform duration-500 delay-200">
-                                            {item.product?.name || item.title}
-                                        </h3>
-                                    </div>
-                                </div>
+                                <LookTile
+                                    look={item}
+                                    label={item.product?.category?.name || item.category_name}
+                                    title={item.product?.name || item.title}
+                                />
                             </motion.div>
                         ))}
                     </AnimatePresence>
                 </div>
 
-                {!isExpanded && (
+                {hasMore && (
                     <div className="mt-16 text-center">
                         <button
-                            onClick={handleSeeAll}
+                            onClick={() => loadLookbooks(true)}
                             className="inline-block px-12 py-4 bg-emerald-royal text-white font-serif text-lg tracking-wider hover:bg-emerald-royal/90 transition-all duration-300 transform hover:-translate-y-1 shadow-lg hover:shadow-xl"
                         >
-                            See All Collections
+                            See All Looks
                         </button>
                     </div>
                 )}

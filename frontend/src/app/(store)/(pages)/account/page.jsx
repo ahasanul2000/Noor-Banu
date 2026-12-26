@@ -10,10 +10,11 @@ import { Footer } from "@/components/layout/Footer";
 import { Field, PasswordInput } from "@/components/account/AuthForm";
 import { useAuth } from "@/context/AuthContext";
 import { api } from "@/lib/api";
+import { AREA_HELP, PAYMENT_METHODS, PAYMENT_STATUSES, SHIPPING_AREAS, STATES } from "@/lib/orderStatus";
 import { cn, formatPrice, getOptimizedImage } from "@/lib/utils";
 
 const inputClass =
-    "w-full bg-white border border-emerald-royal/20 px-4 py-3.5 text-base md:text-sm text-emerald-royal outline-none focus:border-heritage-gold focus:ring-1 focus:ring-heritage-gold/40 placeholder:text-emerald-royal/30";
+    "w-full bg-white border border-emerald-royal/20 px-4 py-3.5 text-base md:text-sm text-emerald-royal outline-none focus:border-heritage-gold focus:ring-1 focus:ring-heritage-gold/40 placeholder:text-emerald-royal/60";
 
 const STATUS_STYLES = {
     pending: "bg-amber-100 text-amber-800",
@@ -70,7 +71,7 @@ function OrdersTab({ phone }) {
         return (
             <div className="text-center py-16">
                 <p className="font-serif text-xl text-emerald-royal mb-2">No orders yet</p>
-                <p className="text-sm text-emerald-royal/60 mb-8">Orders you place while signed in will appear here.</p>
+                <p className="text-sm text-emerald-royal/75 mb-8">Orders you place while signed in will appear here.</p>
                 <Link href="/shop" className="inline-block px-8 py-3 bg-emerald-royal text-white uppercase tracking-widest text-xs font-bold hover:bg-heritage-gold transition-colors">
                     Start Shopping
                 </Link>
@@ -86,9 +87,9 @@ function OrdersTab({ phone }) {
                     <div className="flex flex-wrap items-start justify-between gap-3 mb-4">
                         <div>
                             <p className="font-serif text-lg text-emerald-royal">{order.order_number}</p>
-                            <p className="text-xs text-emerald-royal/50">Placed on {formatDate(order.created_at)}</p>
+                            <p className="text-xs text-emerald-royal/75">Placed on {formatDate(order.created_at)}</p>
                         </div>
-                        <span className={cn("text-[10px] uppercase tracking-widest font-bold px-3 py-1", STATUS_STYLES[order.status] || "bg-gray-100 text-gray-700")}>
+                        <span className={cn("text-[11px] uppercase tracking-widest font-bold px-3 py-1", STATUS_STYLES[order.status] || "bg-gray-100 text-gray-700")}>
                             {order.status_label}
                         </span>
                     </div>
@@ -97,15 +98,15 @@ function OrdersTab({ phone }) {
                             <div key={i} className="relative w-14 h-[74px] shrink-0 bg-muslin-cream" title={item.product_name}>
                                 <Image src={getOptimizedImage(item.product_image)} alt={item.product_name} fill sizes="56px" className="object-cover" />
                                 {item.quantity > 1 && (
-                                    <span className="absolute -top-1.5 -right-1.5 bg-emerald-royal text-white text-[10px] rounded-full w-5 h-5 flex items-center justify-center">{item.quantity}</span>
+                                    <span className="absolute -top-1.5 -right-1.5 bg-emerald-royal text-white text-[11px] rounded-full w-5 h-5 flex items-center justify-center">{item.quantity}</span>
                                 )}
                             </div>
                         ))}
                     </div>
                     <div className="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-emerald-royal/10">
-                        <p className="text-sm text-emerald-royal/70">
+                        <p className="text-sm text-emerald-royal/75">
                             {order.items.reduce((n, i) => n + i.quantity, 0)} item(s) · <span className="font-bold text-emerald-royal">{formatPrice(order.total)}</span>
-                            <span className="text-emerald-royal/50"> · Cash on Delivery ({order.payment_status === "paid" ? "Paid" : "Unpaid"})</span>
+                            <span className="text-emerald-royal/75"> · {PAYMENT_METHODS[order.payment_method] ?? "Payment"} ({PAYMENT_STATUSES[order.payment_status] ?? order.payment_status})</span>
                         </p>
                         <Link
                             href={`/track-order?order=${order.order_number}&phone=${encodeURIComponent(order.customer_phone || phone || "")}`}
@@ -142,6 +143,8 @@ function ProfileTab({ user }) {
         email: user.email || "",
         address: user.address || "",
         city: user.city || "",
+        state: user.state || "",
+        postcode: user.postcode || "",
         shipping_area: user.shipping_area || "",
     });
     const [errors, setErrors] = useState({});
@@ -156,7 +159,7 @@ function ProfileTab({ user }) {
     const onSubmit = async (e) => {
         e.preventDefault();
         setSaving(true);
-        const res = await updateProfile({ ...form, email: form.email.trim() || null, shipping_area: form.shipping_area || null });
+        const res = await updateProfile(form);
         setSaving(false);
         setErrors(firstErrors(res.errors));
         setStatus(res.ok ? "saved" : res.message);
@@ -177,21 +180,31 @@ function ProfileTab({ user }) {
             <Field id="email" label="Email (optional)" error={errors.email}>
                 <input id="email" type="email" value={form.email} onChange={setField("email")} autoComplete="email" className={inputClass} />
             </Field>
-            <Field id="address" label="Delivery address" error={errors.address} hint="House / road / area / landmark">
-                <textarea id="address" rows={3} value={form.address} onChange={setField("address")} autoComplete="street-address" className={inputClass} />
+            <Field id="address" label="Street address" error={errors.address} hint="With the unit or apartment number, if there is one.">
+                <textarea id="address" rows={2} value={form.address} onChange={setField("address")} autoComplete="street-address" className={inputClass} />
             </Field>
             <div className="grid sm:grid-cols-2 gap-5">
-                <Field id="city" label="City / district" error={errors.city}>
+                <Field id="city" label="Suburb or town" error={errors.city}>
                     <input id="city" value={form.city} onChange={setField("city")} autoComplete="address-level2" className={inputClass} />
                 </Field>
-                <Field id="shipping_area" label="Delivery area" error={errors.shipping_area}>
-                    <select id="shipping_area" value={form.shipping_area} onChange={setField("shipping_area")} className={inputClass}>
-                        <option value="">Choose…</option>
-                        <option value="inside_dhaka">Metro</option>
-                        <option value="outside_dhaka">Regional</option>
-                    </select>
-                </Field>
+                <div className="grid grid-cols-2 gap-5">
+                    <Field id="state" label="State" error={errors.state}>
+                        <select id="state" value={form.state} onChange={setField("state")} autoComplete="address-level1" className={cn(inputClass, "min-h-[52px]")}>
+                            <option value="">Choose…</option>
+                            {Object.entries(STATES).map(([code, name]) => <option key={code} value={code} title={name}>{code}</option>)}
+                        </select>
+                    </Field>
+                    <Field id="postcode" label="Postcode" error={errors.postcode}>
+                        <input id="postcode" inputMode="numeric" maxLength={4} value={form.postcode} onChange={setField("postcode")} autoComplete="postal-code" className={inputClass} />
+                    </Field>
+                </div>
             </div>
+            <Field id="shipping_area" label="Delivery area" error={errors.shipping_area}>
+                <select id="shipping_area" value={form.shipping_area} onChange={setField("shipping_area")} className={cn(inputClass, "min-h-[52px]")}>
+                    <option value="">Choose…</option>
+                    {Object.entries(SHIPPING_AREAS).map(([area, label]) => <option key={area} value={area}>{label}: {AREA_HELP[area].toLowerCase()}</option>)}
+                </select>
+            </Field>
             <button type="submit" disabled={saving}
                 className="px-8 py-3.5 bg-emerald-royal text-white uppercase tracking-widest text-xs font-bold hover:bg-heritage-gold transition-colors disabled:opacity-60 flex items-center gap-2 min-h-[48px]">
                 {saving && <Loader2 size={14} className="animate-spin" aria-hidden="true" />} Save Details
@@ -273,9 +286,9 @@ export default function AccountPage() {
                     <>
                         <div className="flex flex-wrap items-end justify-between gap-4 mb-10">
                             <div>
-                                <span className="text-heritage-gold text-[10px] uppercase tracking-[0.3em] font-bold">My Account</span>
+                                <span className="text-heritage-gold text-[11px] uppercase tracking-[0.3em] font-bold">My Account</span>
                                 <h1 className="font-serif text-3xl md:text-5xl text-emerald-royal mt-2">Hello, {user.name.split(" ")[0]}</h1>
-                                <p className="text-sm text-emerald-royal/60 mt-2">{user.phone}{user.email ? ` · ${user.email}` : ""}</p>
+                                <p className="text-sm text-emerald-royal/75 mt-2">{user.phone}{user.email ? ` · ${user.email}` : ""}</p>
                             </div>
                             <button type="button" onClick={onLogout}
                                 className="flex items-center gap-2 px-5 py-3 border border-emerald-royal/30 text-emerald-royal text-xs uppercase tracking-widest font-bold hover:bg-emerald-royal hover:text-white transition-colors">

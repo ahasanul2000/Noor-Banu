@@ -75,9 +75,11 @@ export default async function ResourceListPage({ params, searchParams }) {
                 <div className="flex gap-2 w-full sm:w-auto">
                     <form className="relative flex-1 sm:w-72" action={`/admin/${key}`}>
                         <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-stone-400" />
-                        <input name="q" defaultValue={q} placeholder="Search…" className="admin-input pl-9" aria-label={`Search ${resource.label.toLowerCase()}`} />
+                        <input name="q" defaultValue={q} placeholder="Search…" className="admin-input !pl-9" aria-label={`Search ${resource.label.toLowerCase()}`} />
                     </form>
-                    <Link href={`/admin/${key}/new`} className="admin-btn-primary"><Plus size={16} /> Add {resource.singular}</Link>
+                    {resource.canCreate !== false && (
+                        <Link href={`/admin/${key}/new`} className="admin-btn-primary"><Plus size={16} /> Add {resource.singular}</Link>
+                    )}
                 </div>
             </div>
 
@@ -104,7 +106,7 @@ export default async function ResourceListPage({ params, searchParams }) {
                                     ))}
                                     <td className="text-right whitespace-nowrap">
                                         <span className="inline-flex gap-1.5">
-                                            <Link href={`/admin/${key}/${row.id}`} className="admin-btn !px-2.5 !py-1.5" aria-label="Edit"><Pencil size={14} /></Link>
+                                            <Link href={`/admin/${key}/${row.id}`} className="admin-btn !px-2.5 !py-1.5" aria-label="Open"><Pencil size={14} /></Link>
                                             <DeleteButton resource={key} id={row.id} label={`${resource.singular} “${pick(row, titleColumn.key) ?? row.id}”`} warning={key === "categories" ? "Deleting a category also deletes all of its products." : undefined} compact />
                                         </span>
                                     </td>

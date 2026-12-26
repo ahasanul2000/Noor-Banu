@@ -45,14 +45,14 @@ export function Categories() {
                         whileInView={{ opacity: 1 }}
                         className="text-heritage-gold text-xs uppercase tracking-[0.3em] font-bold"
                     >
-                        Hand-Made Dhaka Style
+                        Our Collections
                     </motion.span>
                     <motion.h2
                         initial={{ opacity: 0, y: 10 }}
                         whileInView={{ opacity: 1, y: 0 }}
                         className="text-4xl font-serif mt-3 text-emerald-royal"
                     >
-                        Pick Your Royal Look
+                        Shop by Category
                     </motion.h2>
                     <div className="w-16 h-px bg-heritage-gold/30 mx-auto mt-6"></div>
                 </div>
@@ -92,9 +92,10 @@ export function Categories() {
                                         fill
                                         loading="lazy"
                                         sizes={category.span ? "(max-width: 768px) 100vw, (max-width: 1200px) 66vw, 50vw" : "(max-width: 768px) 50vw, (max-width: 1200px) 33vw, 25vw"}
-                                        className="object-cover transition-transform duration-[1200ms] group-hover:scale-110"
+                                        className={`object-cover transition-transform duration-[1200ms] group-hover:scale-110 ${category.span ? "md:object-[50%_22%]" : ""}`}
                                     />
-                                    <div className="absolute inset-0 bg-emerald-royal/20 group-hover/active:bg-emerald-royal/40 lg:group-hover:bg-emerald-royal/30 transition-colors duration-300"></div>
+                                    {/* Keeps the white name readable on light photos */}
+                                    <div className={`absolute inset-0 ${category.bordered ? "bg-emerald-royal/35" : "bg-gradient-to-t from-emerald-royal/70 via-emerald-royal/15 to-transparent"}`}></div>
 
                                     {category.bordered ? (
                                         <div className="absolute inset-0 flex items-center justify-center p-3 md:p-4">
@@ -107,9 +108,8 @@ export function Categories() {
                                             <h3 className="font-serif text-xl sm:text-2xl lg:text-4xl mb-1 sm:mb-2 leading-tight translate-y-0 lg:translate-y-4 lg:group-hover:translate-y-0 transition-transform duration-500">
                                                 {category.name}
                                             </h3>
-                                            <p className="hidden sm:block text-[9px] uppercase tracking-[0.3em] font-bold text-heritage-gold/60 mt-2">Loyal Monarch</p>
-                                            <span className="text-[10px] sm:text-xs md:text-sm uppercase tracking-widest opacity-100 lg:opacity-0 lg:group-hover:opacity-100 transition-opacity duration-500 underline underline-offset-8 decoration-heritage-gold decoration-2 font-bold">
-                                                See this story
+                                            <span className="text-[11px] sm:text-xs md:text-sm uppercase tracking-widest opacity-100 lg:opacity-0 lg:group-hover:opacity-100 transition-opacity duration-500 underline underline-offset-8 decoration-heritage-gold decoration-2 font-bold">
+                                                Shop now
                                             </span>
                                         </div>
                                     )}
@@ -117,8 +117,8 @@ export function Categories() {
                             </Link>
                         ))
                     ) : (
-                        <div className="col-span-full text-center py-20 text-gray-400 italic font-light">
-                            The royal collections are currently being curated.
+                        <div className="col-span-full text-center py-20 text-emerald-royal/75">
+                            Our collections will be here soon.
                         </div>
                     )}
                 </div>

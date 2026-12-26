@@ -1,9 +1,10 @@
 import { after } from "next/server";
 import { handle, json, readJson } from "@/lib/server/http";
 import { releaseUnpaidCardOrders } from "@/lib/server/cardOrders";
-import { lineForJson, quote, SHIPPING_AREAS } from "@/lib/server/checkout";
+import { lineForJson, quote } from "@/lib/server/checkout";
 import { throttle } from "@/lib/server/rateLimit";
 import { validate, validateItems } from "@/lib/server/validate";
+import { SHIPPING_AREAS } from "@/lib/orderStatus";
 
 /** Server-side price check for the checkout page (subtotal, coupon, shipping, total). */
 export const POST = handle(async (request) => {

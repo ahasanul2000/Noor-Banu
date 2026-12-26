@@ -2,8 +2,9 @@ import { handle, json, readJson } from "@/lib/server/http";
 import { prisma } from "@/lib/server/db";
 import { presentCustomer, requireCustomer } from "@/lib/server/auth";
 import { ACCOUNT_MESSAGES, assertUnique, PHONE_RULE } from "@/lib/server/accounts";
-import { SHIPPING_AREAS } from "@/lib/orderStatus";
-import { normalisePhone, validate } from "@/lib/server/validate";
+import { POSTCODE, SHIPPING_AREAS, STATES } from "@/lib/orderStatus";
+import { validate } from "@/lib/server/validate";
+import { normalisePhone } from "@/lib/phone";
 
 export const GET = handle(async (request) => {
     const { user } = await requireCustomer(request);
@@ -22,6 +23,8 @@ export const PUT = handle(async (request) => {
             email: { email: true, max: 150 },
             address: { string: true, max: 500 },
             city: { string: true, max: 100 },
+            state: { in: Object.keys(STATES) },
+            postcode: { string: true, regex: POSTCODE },
             shipping_area: { in: Object.keys(SHIPPING_AREAS) },
         },
         ACCOUNT_MESSAGES

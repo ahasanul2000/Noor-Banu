@@ -11,6 +11,7 @@ The frontend forwards `/api/*` and `/uploads/*` to the backend (`rewrites` in `f
 so the browser only ever talks to the frontend's domain and the admin sign-in cookie stays there.
 Server-rendered pages call the backend directly at `BACKEND_URL`.
 
+The shop sells to customers in Australia: prices are in Australian dollars (`A$`) and it delivers within Australia.
 Payment is Cash on Delivery, or by card once Stripe is set up (see below). The API has the same
 endpoints and JSON as the earlier Laravel backend (in the `lily_crown` repository), which this replaces.
 
@@ -80,7 +81,7 @@ Create **two Vercel projects** from this repository, one per folder.
 3. **Environment variables:**
    - `DATABASE_URL`: the connection string from step 1
    - `SESSION_SECRET`: any long random string
-   - `FRONTEND_URL`: the shop's address, e.g. `https://noorbanu.com` (comma-separate several)
+   - `FRONTEND_URL`: the shop's address, e.g. `https://noor-banu-eight.vercel.app` (comma-separate several)
    - `BLOB_READ_WRITE_TOKEN`: added by step 2
    - `PROXY_SECRET`: a long random string (`openssl rand -base64 32`), the same value as in the frontend project
 4. **Create the tables** once, from your computer, against the online database:
@@ -89,12 +90,14 @@ Create **two Vercel projects** from this repository, one per folder.
    DATABASE_URL="<online url>" npx prisma migrate deploy
    DATABASE_URL="<online url>" npm run db:import-laravel   # optional: copy the current data
    ```
-   Run `migrate deploy` again after any future schema change.
+   After any future schema change, run `migrate deploy` again **before** the new code goes online: a push to
+   `main` deploys straight away, and new code needs its new columns.
 
 **Frontend project** (Root Directory: `frontend`)
 
 - `BACKEND_URL`: the backend project's address, e.g. `https://noor-banu-api.vercel.app`
-- `NEXT_PUBLIC_SITE_URL`: the shop's address, e.g. `https://noorbanu.com`
+- `NEXT_PUBLIC_SITE_URL`: only when the shop has its own domain: its address, e.g. `https://your-domain.com`. Leave it
+  out to use the address Vercel gives the project. Google and shared links follow it, so it must open this shop.
 - `PROXY_SECRET`: the same value as in the backend project
 - `BLOB_IMAGE_HOST`: the host of your Blob store, e.g. `abc123.public.blob.vercel-storage.com` (it is in the
   address of any uploaded photo). Without it the site also resizes images from other people's Blob stores.
@@ -115,6 +118,25 @@ To check it on the live site, sign in once with a wrong password, then look at t
 
 The webhook is what marks an order as paid, so test it with Stripe's test keys before using live ones.
 
+**E-mail (Resend).** Without these, orders and messages work as usual but no e-mail is sent:
+
+- backend: `RESEND_API_KEY`, and `EMAIL_FROM` with a sender on a domain you verified at [resend.com](https://resend.com),
+  e.g. `Noor Banu <orders@your-domain.com>`
+
+The customer gets a confirmation of each order (card orders: once they are paid). The shop gets an e-mail for every new
+order and every message from the contact page, at `order_alert_email` in Site settings, or `contact_email` if that is empty.
+
+**Details to fill in (admin panel → Site settings).** The shop leaves out whatever is empty:
+
+| Key | What |
+|---|---|
+| `contact_phone`, `contact_email`, `contact_address` | Shown in the footer and on the contact page |
+| `whatsapp_number` | With country code, e.g. `+61 412 345 678`. Adds the WhatsApp button |
+| `order_alert_email` | Who gets an e-mail about new orders and messages. Not public |
+| `return_days` | Days to send something back, used on every page that mentions it. `0`: no change-of-mind returns |
+| `shipping_inside_dhaka`, `shipping_outside_dhaka`, `free_shipping_threshold` | Delivery prices: Metro, Regional, and free from this amount |
+| `abn` | Shown in the footer and on invoices |
+
 **Demo data online.** If the online database was filled by an older version of `db:seed-demo`, its demo
 password and coupons still work for anyone who has read this repository. Switch them off:
 ```bash
@@ -129,8 +151,8 @@ cd backend
 DATABASE_URL="<online url>" BLOB_READ_WRITE_TOKEN="<token>" npm run db:images-to-blob
 ```
 
-Both projects run in Singapore (`vercel.json`), next to the Neon database, which is close to
-both Bangladesh and Australia.
+Both projects run in Singapore (`vercel.json`), next to the Neon database, which is close
+to Australia.
 
 ## Where things are
 
@@ -143,12 +165,15 @@ both Bangladesh and Australia.
 | `backend/scripts/` | Laravel import, demo seed, lock demo data, admin password, move images to Blob |
 | `frontend/src/app/(store)` | Storefront pages |
 | `frontend/src/app/admin` | Admin panel pages |
+| `backend/src/lib/server/shopEmails.js` | The e-mails to customers and to the shop |
 | `frontend/src/lib/api.js` | Storefront API client |
+| `frontend/src/lib/contact.js`, `policy.js` | Contact details, delivery prices and return days for the pages |
 | `frontend/src/lib/adminApi.js` | Admin pages' server-side API client (passes the admin cookie on) |
 | `*/src/lib/admin/resources.js` | Fields and columns of each admin editor |
-| `*/src/lib/orderStatus.js` | Order and payment statuses |
+| `*/src/lib/orderStatus.js` | Order and payment statuses, delivery areas and times, Australian states |
+| `*/src/lib/phone.js` | Phone numbers: which are valid, and one way to write them |
 
-`resources.js`, `orderStatus.js` and `admin/format.js` exist in both apps. **Change both copies together.**
+`resources.js`, `orderStatus.js`, `phone.js` and `admin/format.js` exist in both apps. **Change both copies together.**
 
 ## Notes
 
@@ -171,4 +196,7 @@ both Bangladesh and Australia.
   `images.remotePatterns` in the same file.
 - `overrides` in both `package.json` files keep a few indirect packages on versions without known security problems.
   Run `npm audit` after changing dependencies.
-- Dashboard "today" and "this month" use Dhaka time.
+- Dashboard "today" and "this month" use Sydney time.
+- The delivery areas are saved as `inside_dhaka` (Metro) and `outside_dhaka` (Regional), from when the shop delivered in
+  Bangladesh. Only the labels changed, so older orders stay readable.
+- "To do" in the admin panel is every pending or confirmed order, without card orders that aren't paid yet.

@@ -156,6 +156,6 @@ export async function requireAdmin(request) {
 /** The public fields of a customer account. */
 export async function presentCustomer(user) {
     const orders_count = await prisma.order.count({ where: { user_id: user.id } });
-    const { id, name, phone, email, address, city, shipping_area } = user;
-    return { id, name, phone, email, address, city, shipping_area, orders_count };
+    const { id, name, phone, email, address, city, state, postcode, shipping_area } = user;
+    return { id, name, phone, email, address, city, state, postcode, shipping_area, orders_count };
 }

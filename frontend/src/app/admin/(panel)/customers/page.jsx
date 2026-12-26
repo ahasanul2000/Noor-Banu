@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Search } from "lucide-react";
 import { adminGet } from "@/lib/adminApi";
 import { dateTime } from "@/lib/admin/format";
+import { suburbLine } from "@/lib/orderStatus";
 import { Pagination } from "@/components/admin/Pagination";
 
 export const metadata = { title: "Customers" };
@@ -21,20 +22,20 @@ export default async function CustomersPage({ searchParams }) {
                 </div>
                 <form className="relative w-full sm:w-80" action="/admin/customers">
                     <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-stone-400" />
-                    <input name="q" defaultValue={q} placeholder="Name, phone, email…" className="admin-input pl-9" aria-label="Search customers" />
+                    <input name="q" defaultValue={q} placeholder="Name, phone, email…" className="admin-input !pl-9" aria-label="Search customers" />
                 </form>
             </div>
             <div className="admin-card overflow-hidden">
                 <div className="overflow-x-auto">
                     <table className="admin-table">
-                        <thead><tr><th>Name</th><th>Phone</th><th>Email</th><th>City</th><th>Orders</th><th>Joined</th></tr></thead>
+                        <thead><tr><th>Name</th><th>Phone</th><th>Email</th><th>Suburb</th><th>Orders</th><th>Joined</th></tr></thead>
                         <tbody>
                             {rows.map((u) => (
                                 <tr key={u.id}>
                                     <td><Link href={`/admin/customers/${u.id}`} className="font-bold text-emerald-royal hover:underline">{u.name}</Link></td>
                                     <td>{u.phone || "—"}</td>
                                     <td>{u.email || "—"}</td>
-                                    <td>{u.city || "—"}</td>
+                                    <td>{suburbLine(u) || "—"}</td>
                                     <td className="tabular-nums">{u._count.orders}</td>
                                     <td className="text-stone-500 whitespace-nowrap">{dateTime(u.created_at)}</td>
                                 </tr>

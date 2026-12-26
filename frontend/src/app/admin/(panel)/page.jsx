@@ -46,14 +46,14 @@ export default async function DashboardPage() {
                 </div>
                 <div className="flex flex-wrap gap-2">
                     <Link href="/admin/products/new" className="admin-btn-primary"><Plus size={16} /> Add product</Link>
-                    <Link href="/admin/orders?status=pending" className="admin-btn"><Bell size={16} /> Pending orders</Link>
+                    <Link href="/admin/orders?status=todo" className="admin-btn"><Bell size={16} /> Orders to do</Link>
                     <a href="/" target="_blank" rel="noreferrer" className="admin-btn"><ExternalLink size={16} /> View shop</a>
                 </div>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
                 <Stat href="/admin/orders" label="Today's sales" value={taka(stats.todaySales.total)} sub={`${stats.todaySales.count} orders today`} icon={ShoppingBag} tone="bg-emerald-50 text-emerald-800" />
-                <Stat href="/admin/orders?status=pending" label="Needs action" value={stats.pending} sub="pending orders to confirm" icon={Bell} tone="bg-amber-50 text-amber-800" />
+                <Stat href="/admin/orders?status=todo" label="Needs action" value={stats.pending} sub="orders to confirm or pack" icon={Bell} tone="bg-amber-50 text-amber-800" />
                 <Stat href="/admin/orders" label="This month" value={taka(stats.monthSales.total)} sub={`${stats.monthSales.count} orders · ${monthName}`} icon={LineChart} tone="bg-sky-50 text-sky-800" />
                 <Stat href="/admin/customers" label="Customers" value={stats.customers} sub={`${stats.newCustomers} joined in 30 days`} icon={Users} tone="bg-rose-50 text-rose-800" />
             </div>

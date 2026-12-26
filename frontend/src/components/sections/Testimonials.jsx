@@ -7,11 +7,11 @@ import { motion, AnimatePresence } from "framer-motion";
 
 import { api } from "@/lib/api";
 import { getOptimizedImage } from "@/lib/utils";
-import Skeleton from "@/components/ui/Skeleton";
+
+const initials = (name) => name.trim().split(/\s+/).slice(0, 2).map((word) => word[0]).join("").toUpperCase();
 
 export function Testimonials() {
     const [testimonials, setTestimonials] = React.useState([]);
-    const [loading, setLoading] = React.useState(true);
     const [activeIndex, setActiveIndex] = React.useState(0);
 
     React.useEffect(() => {
@@ -20,34 +20,11 @@ export function Testimonials() {
             if (data && data.length > 0) {
                 setTestimonials(data);
             }
-            setLoading(false);
         };
         loadTestimonials();
     }, []);
 
-    if (loading || testimonials.length === 0) {
-        return (
-            <section className="py-20 md:py-32 bg-muslin-cream border-y border-heritage-gold/5 relative overflow-hidden">
-                <div className="max-w-4xl mx-auto px-4 md:px-6 text-center">
-                    <div className="flex flex-col items-center mb-10">
-                        <Skeleton className="w-10 h-10 rounded-none mb-4 opacity-20" />
-                        <Skeleton className="w-40 h-3" />
-                    </div>
-                    <div className="space-y-4 mb-12">
-                        <Skeleton className="h-8 w-full max-w-2xl mx-auto" />
-                        <Skeleton className="h-8 w-3/4 mx-auto" />
-                    </div>
-                    <div className="flex items-center justify-center gap-5">
-                        <Skeleton className="w-16 h-16 rounded-full" />
-                        <div className="text-left space-y-2">
-                            <Skeleton className="h-4 w-32" />
-                            <Skeleton className="h-3 w-20" />
-                        </div>
-                    </div>
-                </div>
-            </section>
-        );
-    }
+    if (testimonials.length === 0) return null;
 
     return (
         <section className="py-20 md:py-32 bg-muslin-cream border-y border-heritage-gold/5 relative overflow-hidden">
@@ -57,7 +34,7 @@ export function Testimonials() {
             <div className="max-w-4xl mx-auto px-4 md:px-6 text-center">
                 <div className="mb-6 md:mb-10 flex flex-col items-center">
                     <Quote size={40} className="text-heritage-gold/40 fill-current mb-4" />
-                    <span className="text-heritage-gold text-[10px] uppercase tracking-[0.4em] font-bold">Patrons of the Palace</span>
+                    <span className="text-heritage-gold text-[11px] uppercase tracking-[0.4em] font-bold">What customers say</span>
                 </div>
 
                 <div className="relative min-h-[300px] flex items-center justify-center">
@@ -78,24 +55,30 @@ export function Testimonials() {
                                 <div className="relative w-14 h-14 md:w-16 md:h-16">
                                     <div className="absolute inset-0 border border-heritage-gold/30 rounded-full scale-110"></div>
                                     <div className="relative w-full h-full rounded-full border-2 border-heritage-gold overflow-hidden shadow-2xl">
-                                        <Image
-                                            src={getOptimizedImage(testimonials[activeIndex].image, `https://i.pravatar.cc/150?u=${testimonials[activeIndex].name}`)}
-                                            alt={testimonials[activeIndex].name}
-                                            fill
-                                            sizes="64px"
-                                            loading="lazy"
-                                            className="object-cover"
-                                        />
+                                        {testimonials[activeIndex].image ? (
+                                            <Image
+                                                src={getOptimizedImage(testimonials[activeIndex].image)}
+                                                alt=""
+                                                fill
+                                                sizes="64px"
+                                                loading="lazy"
+                                                className="object-cover"
+                                            />
+                                        ) : (
+                                            <span aria-hidden="true" className="w-full h-full flex items-center justify-center bg-emerald-royal text-white font-serif text-lg md:text-xl">
+                                                {initials(testimonials[activeIndex].name)}
+                                            </span>
+                                        )}
                                     </div>
                                 </div>
                                 <div className="text-left">
                                     <p className="font-bold text-xs uppercase tracking-[0.2em] text-emerald-royal">{testimonials[activeIndex].name}</p>
-                                    <div className="text-heritage-gold flex gap-1 mt-1.5">
+                                    <div className="text-heritage-gold flex gap-1 mt-1.5" role="img" aria-label={`${testimonials[activeIndex].rating || 5} out of 5 stars`}>
                                         {[...Array(testimonials[activeIndex].rating || 5)].map((_, i) => (
                                             <Star key={i} size={12} className="fill-current" />
                                         ))}
                                     </div>
-                                    <p className="text-[9px] uppercase tracking-[0.3em] font-bold text-heritage-gold/60 mt-2">{testimonials[activeIndex].role}</p>
+                                    <p className="text-[11px] uppercase tracking-[0.2em] font-bold text-emerald-royal/75 mt-2">{testimonials[activeIndex].role}</p>
                                 </div>
                             </div>
                         </motion.div>

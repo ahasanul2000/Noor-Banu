@@ -10,7 +10,7 @@ export function SectionHeader({ title, subtitle, compact = false }) {
             <motion.span
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
-                className={`text-heritage-gold uppercase tracking-[0.3em] font-bold block ${compact ? "text-[10px] mb-1" : "text-xs mb-3"}`}
+                className={`text-heritage-gold uppercase tracking-[0.3em] font-bold block ${compact ? "text-[11px] mb-1" : "text-xs mb-3"}`}
             >
                 {subtitle}
             </motion.span>

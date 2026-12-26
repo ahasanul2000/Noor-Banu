@@ -2,7 +2,7 @@
 // Ported from the Laravel app's tests/Feature/AdminOrderTest.php, plus the new editors.
 import { after, beforeEach, describe, test } from "node:test";
 import assert from "node:assert/strict";
-import { BASE_URL, call, createAdmin, db, get, insert, one, post, resetDb } from "./helpers.mjs";
+import { BASE_URL, call, createAdmin, CUSTOMER, db, get, insert, one, patch, post, resetDb } from "./helpers.mjs";
 
 beforeEach(resetDb);
 after(() => db.end());
@@ -22,11 +22,7 @@ async function adminSession() {
 async function seedOrder() {
     const category = await insert("categories", { name: "Sarees", slug: "sarees" });
     const product = await insert("products", { category_id: category.id, name: "Saree", slug: "saree", price: 1000, stock: 3 });
-    const res = await post("/api/orders", {
-        customer_name: "Rahima", customer_phone: "01712345678", shipping_address: "Road 2",
-        city: "Dhaka", shipping_area: "inside_dhaka",
-        items: [{ product_id: product.id, quantity: 2 }],
-    });
+    const res = await post("/api/orders", { ...CUSTOMER, items: [{ product_id: product.id, quantity: 2 }] });
     assert.equal(res.status, 201);
     const order = await one("SELECT id FROM orders");
     return { product, order };
@@ -122,6 +118,49 @@ describe("admin orders", () => {
         res = await call("PATCH", `/api/admin/orders/${order.id}`, { cookie, body: { status: "bogus" } });
         assert.equal(res.status, 422);
         assert.ok(res.body.errors.status);
+    });
+
+    test("only orders that can be sent count as to do", async () => {
+        const cookie = await adminSession();
+        const card = { payment_method: "card", payment_status: "unpaid" };
+        for (const [i, fields] of [
+            { status: "pending" },
+            { status: "confirmed" },
+            { status: "confirmed", ...card, payment_status: "paid" },
+            { status: "pending", ...card }, // still paying
+            { status: "processing" },
+            { status: "shipped" },
+            { status: "cancelled" },
+        ].entries()) {
+            await insert("orders", { ...CUSTOMER, order_number: `NB00000${i}`, postcode: `200${i}`, subtotal: 40, discount: 0, shipping_cost: 10, total: 50, ...fields });
+        }
+        const list = await get("/api/admin/orders?status=todo", { cookie });
+        assert.deepEqual(list.body.data.map((o) => o.order_number), ["NB000002", "NB000001", "NB000000"]);
+        assert.equal(list.body.meta.status, "todo");
+        assert.equal(list.body.meta.todo, 3);
+        assert.equal((await get("/api/admin/me", { cookie })).body.pending_orders, 3);
+        assert.equal((await get("/api/admin/dashboard", { cookie })).body.data.stats.pending, 3);
+
+        const found = await get("/api/admin/orders?q=2005", { cookie });
+        assert.deepEqual(found.body.data.map((o) => o.order_number), ["NB000005"]);
+    });
+
+    test("the delivery details can be corrected", async () => {
+        const cookie = await adminSession();
+        const { order } = await seedOrder();
+        const save = (body) => patch(`/api/admin/orders/${order.id}`, body, { cookie });
+        const details = {
+            customer_name: "Mia Taylor", customer_phone: "0412345678", customer_email: "new@example.com",
+            shipping_address: "8 Queen Street", city: "Fremantle", state: "WA", postcode: "6160",
+        };
+        assert.equal((await save(details)).status, 200);
+        assert.deepEqual(await one(`SELECT ${Object.keys(details).join(", ")} FROM orders`), details);
+
+        const res = await save({ customer_email: "nobody", state: "Perth", postcode: "61600" });
+        assert.equal(res.status, 422);
+        assert.deepEqual(Object.keys(res.body.errors), ["customer_email", "state", "postcode"]);
+        // Orders from before the shop sold in Australia have none of these.
+        assert.equal((await save({ customer_email: "", state: "", postcode: "" })).status, 200);
     });
 });
 

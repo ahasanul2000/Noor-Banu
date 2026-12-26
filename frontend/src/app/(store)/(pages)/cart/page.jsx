@@ -62,7 +62,7 @@ export default function CartPage() {
             <Navbar />
 
             <div className="pt-nav pb-16 max-w-7xl mx-auto px-4 md:px-6">
-                <h1 className="text-3xl md:text-5xl font-serif text-emerald-royal mb-8 text-center">Your Royal Bag</h1>
+                <h1 className="text-3xl md:text-5xl font-serif text-emerald-royal mb-8 text-center">Your Bag</h1>
 
                 {!hydrated ? (
                     <div className="py-20 flex justify-center" aria-live="polite">
@@ -70,7 +70,7 @@ export default function CartPage() {
                     </div>
                 ) : cartItems.length === 0 ? (
                     <div className="text-center py-20 bg-white shadow-xl rounded-sm border border-heritage-gold/20">
-                        <p className="text-lg text-emerald-royal/60 mb-8 font-serif">Your bag is currently empty, my majesty.</p>
+                        <p className="text-lg text-emerald-royal/75 mb-8 font-serif">Your bag is empty.</p>
                         <Link
                             href="/shop"
                             className="inline-block px-8 py-3 bg-emerald-royal text-white uppercase tracking-widest text-xs font-bold hover:bg-heritage-gold transition-colors shadow-lg"
@@ -106,7 +106,7 @@ export default function CartPage() {
                                                         alt={item.name}
                                                         fill
                                                         sizes="(max-width: 640px) 100vw, 128px"
-                                                        className="object-cover hover:scale-105 transition-transform duration-500"
+                                                        className="object-cover object-top hover:scale-105 transition-transform duration-500"
                                                     />
                                                 </Link>
 
@@ -117,17 +117,17 @@ export default function CartPage() {
                                                         </Link>
                                                     </h3>
                                                     {item.category && (
-                                                        <p className="text-xs text-emerald-royal/50 uppercase tracking-widest mb-1">{item.category}</p>
+                                                        <p className="text-xs text-emerald-royal/75 uppercase tracking-widest mb-1">{item.category}</p>
                                                     )}
                                                     {(item.size || item.color) && (
-                                                        <p className="text-xs text-emerald-royal/70 mb-2 space-x-3">
+                                                        <p className="text-xs text-emerald-royal/75 mb-2 space-x-3">
                                                             {item.size && <span>Size: <strong>{item.size}</strong></span>}
                                                             {item.color && <span>Colour: <strong>{item.color}</strong></span>}
                                                         </p>
                                                     )}
                                                     <div className="text-lg font-bold text-heritage-gold">{formatPrice(item.price)}</div>
                                                     {item.quantity > 1 && (
-                                                        <p className="text-xs text-emerald-royal/50">
+                                                        <p className="text-xs text-emerald-royal/75">
                                                             Line total: {formatPrice((item.price || 0) * item.quantity)}
                                                         </p>
                                                     )}
@@ -198,7 +198,7 @@ export default function CartPage() {
                                     </div>
                                     <div className="flex justify-between text-sm text-emerald-royal/80">
                                         <span>Delivery</span>
-                                        <span className="text-emerald-royal/50 text-xs italic">Calculated at checkout</span>
+                                        <span className="text-emerald-royal/75 text-xs italic">Calculated at checkout</span>
                                     </div>
                                     <div className="flex justify-between text-lg font-bold text-emerald-royal pt-4 border-t border-emerald-royal/10">
                                         <span>Total</span>
@@ -238,13 +238,13 @@ export default function CartPage() {
                                     </button>
                                 )}
 
-                                <p className="text-[11px] text-center text-emerald-royal/60 mt-4 flex items-center justify-center gap-1.5">
+                                <p className="text-[11px] text-center text-emerald-royal/75 mt-4 flex items-center justify-center gap-1.5">
                                     <ShieldCheck size={14} className="text-heritage-gold" aria-hidden="true" />
-                                    Delivery charge calculated at checkout · Cash on Delivery
+                                    {settings?.cod_enabled === "0" ? "Secure card payment" : "Pay by card or cash on delivery"}
                                 </p>
                                 <Link
                                     href="/shop"
-                                    className="block text-center text-[10px] uppercase tracking-widest font-bold text-emerald-royal/60 hover:text-heritage-gold mt-4"
+                                    className="block text-center text-[11px] uppercase tracking-widest font-bold text-emerald-royal/75 hover:text-heritage-gold mt-4"
                                 >
                                     Continue shopping
                                 </Link>

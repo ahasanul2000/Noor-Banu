@@ -54,6 +54,8 @@ export function Trending() {
         setActiveIndex(index);
     };
 
+    if (!loading && products.length === 0) return null;
+
     return (
         <section className="py-16 md:py-24 bg-muslin-cream/50 border-y border-heritage-gold/5">
             <div className="max-w-7xl mx-auto px-4 md:px-6">
@@ -64,11 +66,11 @@ export function Trending() {
                         whileInView={{ opacity: 1, y: 0 }}
                         viewport={{ once: true }}
                     >
-                        <span className="text-heritage-gold text-[10px] md:text-xs uppercase tracking-[0.3em] font-bold">
+                        <span className="text-heritage-gold text-[11px] md:text-xs uppercase tracking-[0.3em] font-bold">
                             What Everyone Loves
                         </span>
                         <h2 className="text-2xl sm:text-3xl md:text-4xl font-serif text-emerald-royal mt-2">
-                            Dhakai Favorites
+                            Dhakai Favourites
                         </h2>
                     </motion.div>
 
@@ -76,12 +78,14 @@ export function Trending() {
                     <div className="hidden md:flex gap-3">
                         <button
                             onClick={() => scroll("left")}
+                            aria-label="Show previous pieces"
                             className="w-12 h-12 rounded-full border border-heritage-gold/20 flex items-center justify-center hover:bg-emerald-royal hover:text-white text-emerald-royal transition-all bg-white/60"
                         >
                             <ChevronLeft size={22} />
                         </button>
                         <button
                             onClick={() => scroll("right")}
+                            aria-label="Show more pieces"
                             className="w-12 h-12 rounded-full border border-heritage-gold/20 flex items-center justify-center hover:bg-emerald-royal hover:text-white text-emerald-royal transition-all bg-white/60"
                         >
                             <ChevronRight size={22} />
@@ -102,7 +106,7 @@ export function Trending() {
                             </div>
                         ))}
                     </div>
-                ) : products.length > 0 ? (
+                ) : (
                     <div
                         ref={scrollRef}
                         onScroll={handleScroll}
@@ -122,14 +126,10 @@ export function Trending() {
                             </div>
                         ))}
                     </div>
-                ) : (
-                    <div className="text-center py-20 text-gray-400 italic font-light">
-                        No trending heirlooms at the moment.
-                    </div>
                 )}
 
                 {/* Mobile Dots Indicator */}
-                {!loading && products.length > 0 && (
+                {!loading && (
                     <div className="flex justify-center gap-2 mt-4 md:hidden">
                         {products.map((_, index) => (
                             <span

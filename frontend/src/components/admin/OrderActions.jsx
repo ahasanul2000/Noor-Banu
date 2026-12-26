@@ -3,7 +3,8 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Loader2, MessageCircle } from "lucide-react";
-import { ORDER_STATUSES, PAYMENT_STATUSES, RESTOCKED_STATUSES } from "@/lib/orderStatus";
+import { ORDER_STATUSES, PAYMENT_STATUSES, RESTOCKED_STATUSES, STATES } from "@/lib/orderStatus";
+import { internationalDigits } from "@/lib/phone";
 import { adminFetch, firstError } from "./adminFetch";
 
 // The usual next step(s) from each status, shown as one-click buttons.
@@ -27,8 +28,11 @@ export function OrderActions({ order }) {
         payment_status: order.payment_status,
         customer_name: order.customer_name ?? "",
         customer_phone: order.customer_phone ?? "",
+        customer_email: order.customer_email ?? "",
         shipping_address: order.shipping_address ?? "",
         city: order.city ?? "",
+        state: order.state ?? "",
+        postcode: order.postcode ?? "",
         admin_note: order.admin_note ?? "",
     });
 
@@ -67,9 +71,7 @@ export function OrderActions({ order }) {
     const err = (k) => errors[k]?.[0];
     const steps = Object.entries(NEXT_STEPS[order.status] ?? {});
 
-    const digits = String(order.customer_phone ?? "").replace(/\D/g, "");
-    const wa = digits.startsWith("880") ? digits : `88${digits}`;
-    const waText = `Assalamu Alaikum ${order.customer_name}, your Noor Banu order ${order.order_number} is ${ORDER_STATUSES[order.status]?.toLowerCase()}.`;
+    const waText = `Hello ${order.customer_name}, your Noor Banu order ${order.order_number} is ${ORDER_STATUSES[order.status]?.toLowerCase()}.`;
 
     return (
         <aside className="space-y-5">
@@ -102,7 +104,7 @@ export function OrderActions({ order }) {
                     </button>
                 )}
                 <a
-                    href={`https://wa.me/${wa}?text=${encodeURIComponent(waText)}`}
+                    href={`https://wa.me/${internationalDigits(order.customer_phone)}?text=${encodeURIComponent(waText)}`}
                     target="_blank"
                     rel="noreferrer"
                     className="admin-btn w-full justify-center mt-2 !text-emerald-700"
@@ -127,21 +129,30 @@ export function OrderActions({ order }) {
                         </select>
                     </div>
                 </div>
-                <p className="admin-hint !mt-1">Cancelled or Returned puts the items back in stock. Mark as Paid once the courier hands over the cash.</p>
+                <p className="admin-hint !mt-1">Cancelled or Returned puts the items back in stock. For Cash on Delivery, mark as Paid once you have the cash. Card payments change to Paid by themselves.</p>
                 {[
                     ["customer_name", "Customer name"],
                     ["customer_phone", "Phone"],
-                    ["city", "City"],
+                    ["customer_email", "Email"],
+                    ["shipping_address", "Street address"],
+                    ["city", "Suburb or city"],
+                    ["postcode", "Postcode"],
                 ].map(([k, label]) => (
                     <div key={k}>
                         <label className="admin-label" htmlFor={`o-${k}`}>{label}</label>
-                        <input id={`o-${k}`} className="admin-input" value={form[k]} onChange={set(k)} aria-invalid={!!err(k)} />
+                        {k === "shipping_address"
+                            ? <textarea id={`o-${k}`} rows={2} className="admin-input" value={form[k]} onChange={set(k)} aria-invalid={!!err(k)} />
+                            : <input id={`o-${k}`} className="admin-input" value={form[k]} onChange={set(k)} aria-invalid={!!err(k)} />}
                         {err(k) && <p className="admin-error">{err(k)}</p>}
                     </div>
                 ))}
                 <div>
-                    <label className="admin-label" htmlFor="o-address">Address</label>
-                    <textarea id="o-address" rows={3} className="admin-input" value={form.shipping_address} onChange={set("shipping_address")} />
+                    <label className="admin-label" htmlFor="o-state">State</label>
+                    <select id="o-state" className="admin-input" value={form.state} onChange={set("state")}>
+                        <option value="">—</option>
+                        {Object.entries(STATES).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+                    </select>
+                    {err("state") && <p className="admin-error">{err("state")}</p>}
                 </div>
                 <div>
                     <label className="admin-label" htmlFor="o-note">Admin note</label>

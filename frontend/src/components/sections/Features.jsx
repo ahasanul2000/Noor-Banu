@@ -44,11 +44,11 @@ export function Features() {
                                 className="space-y-5 md:space-y-6 group"
                             >
                                 <div className="w-16 h-16 md:w-20 md:h-20 mx-auto bg-white/5 rounded-full flex items-center justify-center group-hover:bg-heritage-gold transition-all duration-500 border border-white/10 group-hover:border-transparent group-hover:shadow-2xl">
-                                    <IconComponent size={32} className="text-heritage-gold group-hover:text-white transition-colors" />
+                                    <IconComponent size={32} className="text-gold-accent group-hover:text-white transition-colors" />
                                 </div>
                                 <div className="space-y-2">
                                     <h3 className="font-serif text-xl md:text-2xl tracking-wide">{feature.title}</h3>
-                                    <p className="text-muslin-cream/60 text-xs md:text-sm leading-relaxed px-2 md:px-0 font-light">
+                                    <p className="text-muslin-cream/80 text-sm leading-relaxed px-2 md:px-0 font-light">
                                         {feature.description}
                                     </p>
                                 </div>

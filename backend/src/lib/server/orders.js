@@ -1,6 +1,8 @@
+import { after } from "next/server";
 import { Prisma } from "@/generated/prisma/client";
 import { prisma } from "./db";
 import { plain } from "./serialize";
+import { sendOrderEmails } from "./shopEmails";
 import { stockChange } from "./products";
 import { ORDER_STATUSES, RESTOCKED_STATUSES } from "@/lib/orderStatus";
 
@@ -17,6 +19,8 @@ export function toCustomerArray(order) {
         customer_phone: o.customer_phone,
         shipping_address: o.shipping_address,
         city: o.city,
+        state: o.state,
+        postcode: o.postcode,
         shipping_area: o.shipping_area,
         subtotal: o.subtotal,
         discount: o.discount,
@@ -81,12 +85,15 @@ export async function updateOrder(id, data) {
 /**
  * Stripe took the money for this payment. Only an unpaid order changes, so a repeated or late
  * message can't undo what happened since: a shipped, cancelled or refunded order stays as it is.
+ * For the same reason the e-mails about the order go out once.
  */
 export async function markOrderPaid(paymentIntentId) {
-    await prisma.$executeRaw`
+    const [order] = await prisma.$queryRaw`
         UPDATE orders
         SET payment_status = 'paid',
             status = CASE WHEN status = 'pending' THEN 'confirmed' ELSE status END,
             updated_at = now()
-        WHERE payment_intent_id = ${paymentIntentId} AND payment_status = 'unpaid'`;
+        WHERE payment_intent_id = ${paymentIntentId} AND payment_status = 'unpaid'
+        RETURNING id`;
+    if (order) after(() => sendOrderEmails(order.id));
 }

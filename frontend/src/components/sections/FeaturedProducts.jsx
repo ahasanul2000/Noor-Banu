@@ -45,7 +45,7 @@ export function FeaturedProducts() {
                         initial={{ opacity: 0, x: -20 }}
                         whileInView={{ opacity: 1, x: 0 }}
                     >
-                        <span className="text-heritage-gold text-[10px] md:text-xs uppercase tracking-[0.3em] font-bold">
+                        <span className="text-heritage-gold text-[11px] md:text-xs uppercase tracking-[0.3em] font-bold">
                             Our Best Styles
                         </span>
                         <h2 className="text-3xl md:text-4xl font-serif mt-2 md:mt-3 text-emerald-royal text-center md:text-left">
@@ -53,14 +53,14 @@ export function FeaturedProducts() {
                         </h2>
                     </motion.div>
                     {/* Filter Buttons */}
-                    <div className="flex space-x-4 md:space-x-8 mt-8 md:mt-0 overflow-x-auto pb-4 md:pb-0 w-full md:w-auto justify-center md:justify-end no-scrollbar">
+                    <div className="flex space-x-4 md:space-x-8 mt-8 md:mt-0 overflow-x-auto pb-4 md:pb-0 w-full md:w-auto justify-start md:justify-end no-scrollbar">
                         {tabs.map((cat) => (
                             <button
                                 key={cat}
                                 onClick={() => { setFilter(cat); setIsExpanded(false); }}
-                                className={`text-[10px] md:text-xs uppercase tracking-widest border-b-2 transition-colors pb-2 whitespace-nowrap ${filter === cat
+                                className={`text-[11px] md:text-xs uppercase tracking-widest border-b-2 transition-colors pb-2 whitespace-nowrap ${filter === cat
                                     ? "border-heritage-gold text-emerald-royal font-bold"
-                                    : "border-transparent text-emerald-royal/40 hover:text-emerald-royal"
+                                    : "border-transparent text-emerald-royal/75 hover:text-emerald-royal"
                                     }`}
                                 aria-pressed={filter === cat}
                             >
@@ -95,8 +95,8 @@ export function FeaturedProducts() {
                         ))}
                     </div>
                 ) : (
-                    <div className="text-center py-20 text-gray-400 italic font-light">
-                        The treasure chamber is empty for this category.
+                    <div className="text-center py-20 text-emerald-royal/75">
+                        No pieces here yet.
                     </div>
                 )}
 
@@ -104,9 +104,9 @@ export function FeaturedProducts() {
                     <div className="text-center mt-12 md:mt-16">
                         <button
                             onClick={() => setIsExpanded(true)}
-                            className="w-full md:w-auto px-10 py-4 bg-emerald-royal text-white uppercase tracking-widest text-[10px] md:text-xs hover:bg-heritage-gold transition-all font-bold shadow-xl"
+                            className="w-full md:w-auto px-10 py-4 bg-emerald-royal text-white uppercase tracking-widest text-[11px] md:text-xs hover:bg-heritage-gold transition-all font-bold shadow-xl"
                         >
-                            See Every Royal Style
+                            Show More Styles
                         </button>
                     </div>
                 )}

@@ -53,7 +53,7 @@ function pageWindow(current, last) {
     return pages;
 }
 
-const labelClass = "block text-[10px] uppercase tracking-[0.3em] font-bold text-heritage-gold mb-4";
+const labelClass = "block text-[11px] uppercase tracking-[0.3em] font-bold text-heritage-gold mb-4";
 const inputClass = "w-full bg-white border border-heritage-gold/20 px-4 py-3 text-sm text-emerald-royal outline-none focus:border-heritage-gold transition-colors rounded-lg";
 
 /**
@@ -95,7 +95,7 @@ function FilterPanel({ filters, categories, onChange }) {
                     <button
                         type="submit"
                         aria-label="Search"
-                        className="absolute right-3 top-1/2 -translate-y-1/2 text-emerald-royal/50 hover:text-heritage-gold transition-colors"
+                        className="absolute right-3 top-1/2 -translate-y-1/2 text-emerald-royal/75 hover:text-heritage-gold transition-colors"
                     >
                         <Search size={18} />
                     </button>
@@ -111,7 +111,7 @@ function FilterPanel({ filters, categories, onChange }) {
                             onClick={() => onChange({ category: "" })}
                             className={cn(
                                 "w-full flex justify-between items-center py-2 text-sm transition-colors text-left",
-                                !filters.category ? "text-emerald-royal font-bold" : "text-emerald-royal/50 hover:text-emerald-royal"
+                                !filters.category ? "text-emerald-royal font-bold" : "text-emerald-royal/75 hover:text-emerald-royal"
                             )}
                         >
                             All pieces
@@ -124,11 +124,11 @@ function FilterPanel({ filters, categories, onChange }) {
                                 aria-pressed={filters.category === cat.slug}
                                 className={cn(
                                     "w-full flex justify-between items-center py-2 text-sm transition-colors text-left",
-                                    filters.category === cat.slug ? "text-emerald-royal font-bold" : "text-emerald-royal/50 hover:text-emerald-royal"
+                                    filters.category === cat.slug ? "text-emerald-royal font-bold" : "text-emerald-royal/75 hover:text-emerald-royal"
                                 )}
                             >
                                 <span>{cat.name}</span>
-                                <span className="text-[10px] text-heritage-gold/70 font-bold">{cat.products_count ?? ""}</span>
+                                <span className="text-[11px] text-heritage-gold font-bold">{cat.products_count ?? ""}</span>
                             </button>
                         </li>
                     ))}
@@ -163,7 +163,7 @@ function FilterPanel({ filters, categories, onChange }) {
                 </div>
                 <button
                     type="submit"
-                    className="mt-3 w-full border border-emerald-royal text-emerald-royal py-2.5 text-[10px] uppercase tracking-widest font-bold hover:bg-emerald-royal hover:text-white transition-colors rounded-lg"
+                    className="mt-3 w-full border border-emerald-royal text-emerald-royal py-2.5 text-[11px] uppercase tracking-widest font-bold hover:bg-emerald-royal hover:text-white transition-colors rounded-lg"
                 >
                     Apply price
                 </button>
@@ -171,7 +171,7 @@ function FilterPanel({ filters, categories, onChange }) {
 
             {/* On sale */}
             <div className="flex items-center justify-between gap-4">
-                <span id={`${id}-sale`} className="text-[10px] uppercase tracking-[0.3em] font-bold text-heritage-gold">On sale only</span>
+                <span id={`${id}-sale`} className="text-[11px] uppercase tracking-[0.3em] font-bold text-heritage-gold">On sale only</span>
                 <button
                     type="button"
                     role="switch"
@@ -273,7 +273,7 @@ function ShopCatalogue() {
     ].filter(Boolean);
 
     const title = activeCategory?.name || (filters.search ? "Search Results" : "The Royal Boutique");
-    const subtitle = filters.search ? `Results for “${filters.search}”` : "Heirlooms of Mother Bengal";
+    const subtitle = filters.search ? `Results for “${filters.search}”` : "Sharara sets, lehengas, sarees and more";
 
     return (
         <>
@@ -288,7 +288,7 @@ function ShopCatalogue() {
                                 key={cat.slug || "all"}
                                 onClick={() => updateParams({ category: cat.slug })}
                                 className={cn(
-                                    "flex-shrink-0 px-5 py-2 rounded-full border text-[10px] uppercase tracking-widest font-bold transition-colors",
+                                    "flex-shrink-0 px-5 py-2 rounded-full border text-[11px] uppercase tracking-widest font-bold transition-colors",
                                     filters.category === cat.slug
                                         ? "bg-emerald-royal border-emerald-royal text-white"
                                         : "bg-white border-heritage-gold/20 text-emerald-royal"
@@ -308,7 +308,7 @@ function ShopCatalogue() {
                             {hasFilters && (
                                 <button
                                     onClick={clearFilters}
-                                    className="mt-10 text-[10px] uppercase tracking-widest font-bold text-deep-maroon hover:text-heritage-gold transition-colors"
+                                    className="mt-10 text-[11px] uppercase tracking-widest font-bold text-deep-maroon hover:text-heritage-gold transition-colors"
                                 >
                                     Clear filters
                                 </button>
@@ -319,10 +319,10 @@ function ShopCatalogue() {
                     <div className="flex-1 min-w-0">
                         {/* Toolbar */}
                         <div className="flex flex-col sm:flex-row justify-between sm:items-center gap-4 mb-6">
-                            <p className="text-gray-500 font-light italic" aria-live="polite">
+                            <p className="text-emerald-royal/75 text-sm" aria-live="polite">
                                 {loading
-                                    ? "Gathering heirlooms…"
-                                    : `${total} heritage ${total === 1 ? "piece" : "pieces"}`}
+                                    ? "Loading…"
+                                    : `${total} ${total === 1 ? "piece" : "pieces"}`}
                             </p>
                             <div className="flex gap-3">
                                 <button
@@ -365,14 +365,14 @@ function ShopCatalogue() {
                                             {hasFilters && (
                                                 <button
                                                     onClick={clearFilters}
-                                                    className="flex-1 border border-deep-maroon/30 text-deep-maroon py-3 text-[10px] uppercase tracking-widest font-bold rounded-lg"
+                                                    className="flex-1 border border-deep-maroon/30 text-deep-maroon py-3 text-[11px] uppercase tracking-widest font-bold rounded-lg"
                                                 >
                                                     Clear filters
                                                 </button>
                                             )}
                                             <button
                                                 onClick={() => setFiltersOpen(false)}
-                                                className="flex-1 bg-emerald-royal text-white py-3 text-[10px] uppercase tracking-widest font-bold rounded-lg"
+                                                className="flex-1 bg-emerald-royal text-white py-3 text-[11px] uppercase tracking-widest font-bold rounded-lg"
                                             >
                                                 Show {loading ? "" : total} results
                                             </button>
@@ -398,7 +398,7 @@ function ShopCatalogue() {
                                 ))}
                                 <button
                                     onClick={clearFilters}
-                                    className="text-[10px] uppercase tracking-widest font-bold text-deep-maroon hover:text-heritage-gold transition-colors ml-2"
+                                    className="text-[11px] uppercase tracking-widest font-bold text-deep-maroon hover:text-heritage-gold transition-colors ml-2"
                                 >
                                     Clear filters
                                 </button>
@@ -412,7 +412,7 @@ function ShopCatalogue() {
                             <div className="text-center py-20 px-6 bg-white/60 rounded-2xl border border-heritage-gold/10">
                                 <p className="font-serif text-2xl text-emerald-royal mb-3">No pieces found</p>
                                 <p className="text-gray-500 font-light mb-8">
-                                    Try a different search or loosen your filters to discover more heirlooms.
+                                    Try a different search, or take away a filter to see more.
                                 </p>
                                 {hasFilters && (
                                     <button
@@ -444,7 +444,7 @@ function ShopCatalogue() {
                                 </button>
                                 {pageWindow(page, lastPage).map((p, i) =>
                                     p === "…" ? (
-                                        <span key={`gap-${i}`} className="w-6 text-center text-emerald-royal/40">…</span>
+                                        <span key={`gap-${i}`} className="w-6 text-center text-emerald-royal/75">…</span>
                                     ) : (
                                         <button
                                             key={p}
@@ -485,7 +485,7 @@ export default function ShopPage() {
             <Suspense
                 fallback={
                     <>
-                        <SectionHeader title="The Royal Boutique" subtitle="Heirlooms of Mother Bengal" compact />
+                        <SectionHeader title="The Royal Boutique" subtitle="Sharara sets, lehengas, sarees and more" compact />
                         <section className="pt-5 pb-12 md:pt-6 md:pb-20 max-w-7xl mx-auto px-4 md:px-6">
                             <ProductGridSkeleton />
                         </section>

@@ -1,10 +1,8 @@
+import { SITE_URL } from "@/constants/site";
+
 export default function robots() {
     return {
-        rules: {
-            userAgent: '*',
-            allow: '/',
-            disallow: '/private/',
-        },
-        sitemap: 'https://noorbanu.com/sitemap.xml',
-    }
+        rules: { userAgent: '*', allow: '/', disallow: ['/admin', '/api/'] },
+        sitemap: `${SITE_URL}/sitemap.xml`,
+    };
 }

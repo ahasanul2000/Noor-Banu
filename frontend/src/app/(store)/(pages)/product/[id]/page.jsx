@@ -51,13 +51,13 @@ export default async function ProductPage({ params }) {
         notFound();
     }
 
-    const related = (await api.getRelatedProducts(product.id)) ?? [];
+    const [related, settings] = await Promise.all([api.getRelatedProducts(product.id), api.getSettings()]);
 
     return (
         <main className="min-h-screen">
             <Navbar />
-            <ProductDetail product={product} />
-            <RelatedProducts product={product} products={related} />
+            <ProductDetail product={product} settings={settings} />
+            <RelatedProducts product={product} products={related ?? []} />
             <Footer />
 
             {/* Overlays */}

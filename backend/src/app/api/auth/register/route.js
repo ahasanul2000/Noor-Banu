@@ -3,7 +3,8 @@ import { prisma } from "@/lib/server/db";
 import { hashPassword, presentCustomer, startCustomerSession } from "@/lib/server/auth";
 import { ACCOUNT_MESSAGES, assertStrongPassword, assertUnique, PASSWORD_RULE, PHONE_RULE } from "@/lib/server/accounts";
 import { throttle } from "@/lib/server/rateLimit";
-import { normalisePhone, validate } from "@/lib/server/validate";
+import { validate } from "@/lib/server/validate";
+import { normalisePhone } from "@/lib/phone";
 
 export const POST = handle(async (request) => {
     await throttle(request, "register", 10);

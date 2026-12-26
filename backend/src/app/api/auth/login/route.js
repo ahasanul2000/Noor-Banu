@@ -3,7 +3,8 @@ import { prisma } from "@/lib/server/db";
 import { findUserByEmail } from "@/lib/server/accounts";
 import { checkPassword, presentCustomer, startCustomerSession, upgradeHash } from "@/lib/server/auth";
 import { guardLogin, throttle } from "@/lib/server/rateLimit";
-import { normalisePhone, validate } from "@/lib/server/validate";
+import { validate } from "@/lib/server/validate";
+import { normalisePhone } from "@/lib/phone";
 
 /** Log in with either the mobile number or the email address. */
 export const POST = handle(async (request) => {

@@ -41,8 +41,8 @@ export async function currentAdmin() {
     return status === 200 ? json.data : null;
 }
 
-/** For admin pages: the signed-in admin and pending-order count, or a redirect to the login screen. */
+/** For admin pages: the signed-in admin with the numbers in the sidebar, or a redirect to the login screen. */
 export async function requireAdminPage() {
     const json = await adminGet("me");
-    return { ...json.data, pendingOrders: json.pending_orders };
+    return { ...json.data, pendingOrders: json.pending_orders, unreadMessages: json.unread_messages };
 }

@@ -53,13 +53,13 @@ export function ProductCard({ product, index = 0, priority = false }) {
                 {(product.badge || (onSale && !soldOut)) && (
                     <div className="absolute top-2 left-2 sm:top-4 sm:left-4 z-20 flex flex-col items-start gap-1 sm:gap-2">
                         {product.badge && (
-                            <span className="relative inline-block px-2 py-1 sm:px-4 sm:py-1.5 text-[8px] sm:text-[9px] uppercase font-bold tracking-[0.15em] sm:tracking-[0.2em] text-heritage-gold border border-heritage-gold/30 rounded-full overflow-hidden">
+                            <span className="relative inline-block px-2 py-1 sm:px-4 sm:py-1.5 text-[11px] uppercase font-bold tracking-[0.15em] sm:tracking-[0.2em] text-heritage-gold border border-heritage-gold/30 rounded-full overflow-hidden">
                                 <div className="absolute inset-0 bg-white/80 backdrop-blur-sm -z-10"></div>
                                 {product.badge}
                             </span>
                         )}
                         {onSale && !soldOut && (
-                            <span className="inline-block px-2 py-0.5 sm:px-3 sm:py-1 text-[8px] sm:text-[9px] uppercase font-bold tracking-[0.15em] sm:tracking-[0.2em] text-white bg-deep-maroon rounded-full shadow-md">
+                            <span className="inline-block px-2 py-0.5 sm:px-3 sm:py-1 text-[11px] uppercase font-bold tracking-[0.15em] sm:tracking-[0.2em] text-white bg-deep-maroon rounded-full shadow-md">
                                 -{percentOff}%
                             </span>
                         )}
@@ -97,7 +97,7 @@ export function ProductCard({ product, index = 0, priority = false }) {
                     {/* Sold Out Veil */}
                     {soldOut && (
                         <div className="absolute inset-0 bg-white/50 backdrop-blur-[1px] flex items-center justify-center z-10">
-                            <span className="px-5 py-2 bg-emerald-royal/90 text-white text-[10px] uppercase tracking-[0.3em] font-bold rounded-full shadow-lg">
+                            <span className="px-5 py-2 bg-emerald-royal/90 text-white text-[11px] uppercase tracking-[0.3em] font-bold rounded-full shadow-lg">
                                 Sold out
                             </span>
                         </div>
@@ -114,7 +114,7 @@ export function ProductCard({ product, index = 0, priority = false }) {
                             {needsChoice ? (
                                 <Link
                                     href={href}
-                                    className="flex-1 text-center bg-emerald-royal text-white py-3.5 text-[9px] uppercase tracking-[0.25em] font-bold hover:bg-heritage-gold transition-all duration-500 rounded-lg shadow-inner active:scale-95"
+                                    className="flex-1 text-center bg-emerald-royal text-white py-3.5 text-[11px] uppercase tracking-[0.25em] font-bold hover:bg-heritage-gold transition-all duration-500 rounded-lg shadow-inner active:scale-95"
                                     aria-label={`Choose options for ${product.name}`}
                                 >
                                     Choose Size
@@ -122,10 +122,10 @@ export function ProductCard({ product, index = 0, priority = false }) {
                             ) : (
                                 <button
                                     onClick={() => addToCart(product)}
-                                    className="flex-1 bg-emerald-royal text-white py-3.5 text-[9px] uppercase tracking-[0.25em] font-bold hover:bg-heritage-gold transition-all duration-500 rounded-lg shadow-inner active:scale-95"
+                                    className="flex-1 bg-emerald-royal text-white py-3.5 text-[11px] uppercase tracking-[0.25em] font-bold hover:bg-heritage-gold transition-all duration-500 rounded-lg shadow-inner active:scale-95"
                                     aria-label={`Add ${product.name} to bag`}
                                 >
-                                    Keep in My Bag
+                                    Add to Bag
                                 </button>
                             )}
                         </div>
@@ -148,7 +148,7 @@ export function ProductCard({ product, index = 0, priority = false }) {
                             size={18}
                             className={cn(
                                 "transition-colors duration-500",
-                                isWishlisted ? "fill-deep-maroon text-deep-maroon" : "text-emerald-royal/60"
+                                isWishlisted ? "fill-deep-maroon text-deep-maroon" : "text-emerald-royal/75"
                             )}
                         />
                     </motion.div>
@@ -157,7 +157,7 @@ export function ProductCard({ product, index = 0, priority = false }) {
 
             <div className="px-1 flex flex-col flex-1">
                 <div className="flex items-center gap-3 mb-1 sm:mb-2 min-w-0">
-                    <span className="text-[8px] sm:text-[10px] text-heritage-gold uppercase tracking-[0.2em] sm:tracking-[0.35em] font-bold truncate">
+                    <span className="text-[11px] text-heritage-gold uppercase tracking-[0.2em] sm:tracking-[0.35em] font-bold truncate">
                         {product.category?.name || product.category}
                     </span>
                     <div className="h-px flex-1 bg-heritage-gold/10"></div>
@@ -171,8 +171,8 @@ export function ProductCard({ product, index = 0, priority = false }) {
 
                 <div className="mt-auto pt-2 flex items-end justify-between">
                     <div className="flex flex-col">
-                        <span className="hidden sm:block text-[9px] uppercase tracking-widest text-emerald-royal/40 font-bold mb-0.5">
-                            {soldOut ? "Sold out" : "Investment"}
+                        <span className="hidden sm:block text-[11px] uppercase tracking-widest text-emerald-royal/75 font-bold mb-0.5">
+                            {soldOut ? "Sold out" : "Price"}
                         </span>
                         <div className="flex items-baseline flex-wrap gap-x-2">
                             <p className={cn(
@@ -182,13 +182,13 @@ export function ProductCard({ product, index = 0, priority = false }) {
                                 {formatPrice(price)}
                             </p>
                             {onSale && (
-                                <span className="text-[10px] sm:text-xs text-emerald-royal/40 line-through tabular-nums">{formatPrice(original)}</span>
+                                <span className="text-[11px] sm:text-xs text-emerald-royal/75 line-through tabular-nums">{formatPrice(original)}</span>
                             )}
                         </div>
                     </div>
                     {/* View Details Subtle Hook */}
                     <div className="hidden md:block text-heritage-gold opacity-0 group-hover:opacity-100 -translate-x-2 group-hover:translate-x-0 transition-all duration-700">
-                        <span className="text-[9px] uppercase tracking-[0.3em] font-bold">Details &rarr;</span>
+                        <span className="text-[11px] uppercase tracking-[0.3em] font-bold">Details &rarr;</span>
                     </div>
                 </div>
 
@@ -198,7 +198,7 @@ export function ProductCard({ product, index = 0, priority = false }) {
                         {needsChoice ? (
                             <Link
                                 href={href}
-                                className="block w-full text-center bg-emerald-royal text-white py-3 min-h-[44px] text-[10px] uppercase tracking-[0.2em] font-bold rounded-lg active:scale-95 transition"
+                                className="block w-full text-center bg-emerald-royal text-white py-3 min-h-[44px] text-[11px] uppercase tracking-[0.2em] font-bold rounded-lg active:scale-95 transition"
                                 aria-label={`Choose size for ${product.name}`}
                             >
                                 Choose Size
@@ -207,7 +207,7 @@ export function ProductCard({ product, index = 0, priority = false }) {
                             <button
                                 type="button"
                                 onClick={() => addToCart(product)}
-                                className="w-full bg-emerald-royal text-white py-3 min-h-[44px] text-[10px] uppercase tracking-[0.2em] font-bold rounded-lg active:scale-95 transition"
+                                className="w-full bg-emerald-royal text-white py-3 min-h-[44px] text-[11px] uppercase tracking-[0.2em] font-bold rounded-lg active:scale-95 transition"
                                 aria-label={`Add ${product.name} to bag`}
                             >
                                 Add to Bag

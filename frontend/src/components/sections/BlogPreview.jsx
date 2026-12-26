@@ -5,7 +5,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { motion } from "framer-motion";
 import { api } from "@/lib/api";
-import { getOptimizedImage } from "@/lib/utils";
+import { excerpt, formatDate, getOptimizedImage } from "@/lib/utils";
 import { ArrowRight } from "lucide-react";
 import Skeleton from "@/components/ui/Skeleton";
 
@@ -51,17 +51,19 @@ export function BlogPreview() {
         );
     }
 
+    if (blogs.length === 0) return null;
+
     return (
         <section className="py-24 bg-white relative overflow-hidden">
             <div className="max-w-7xl mx-auto px-4 md:px-6">
-                <div className="flex flex-col md:flex-row justify-between items-end mb-16 gap-6">
+                <div className="flex flex-col md:flex-row justify-between items-start md:items-end mb-16 gap-6">
                     <div className="max-w-2xl">
                         <motion.span
                             initial={{ opacity: 0, x: -20 }}
                             whileInView={{ opacity: 1, x: 0 }}
                             className="text-heritage-gold text-xs uppercase tracking-[0.4em] font-bold mb-4 block"
                         >
-                            Royal Chronicles
+                            Our Journal
                         </motion.span>
                         <motion.h2
                             initial={{ opacity: 0, y: 20 }}
@@ -101,29 +103,20 @@ export function BlogPreview() {
                                     className="object-cover transition-transform duration-1000 group-hover:scale-105"
                                 />
                                 <div className="absolute inset-0 bg-emerald-royal/10 group-hover:bg-transparent transition-colors duration-500"></div>
-                                <div className="absolute top-4 left-4">
-                                    <span className="bg-white/90 backdrop-blur-sm text-emerald-royal text-[9px] uppercase font-bold px-3 py-1.5 tracking-widest rounded-full shadow-sm">
-                                        {blog.category}
-                                    </span>
-                                </div>
                             </Link>
                             <div className="space-y-3">
-                                <div className="flex items-center gap-3 text-[10px] uppercase tracking-widest text-emerald-royal/40 font-bold">
-                                    <span>{blog.date}</span>
-                                    <span className="w-1 h-1 rounded-full bg-heritage-gold/30"></span>
-                                    <span>{blog.author}</span>
-                                </div>
+                                <p className="text-[11px] uppercase tracking-widest text-emerald-royal/75 font-bold">{formatDate(blog.created_at)}</p>
                                 <Link href={`/blog/${blog.slug}`}>
                                     <h3 className="font-serif text-2xl text-emerald-royal group-hover:text-heritage-gold transition-colors leading-snug">
                                         {blog.title}
                                     </h3>
                                 </Link>
-                                <p className="text-emerald-royal/60 text-sm leading-relaxed line-clamp-2 font-light">
-                                    {blog.excerpt}
+                                <p className="text-emerald-royal/75 text-sm leading-relaxed line-clamp-2 font-light">
+                                    {excerpt(blog.content)}
                                 </p>
                                 <Link
                                     href={`/blog/${blog.slug}`}
-                                    className="inline-block text-[10px] uppercase tracking-widest font-bold text-heritage-gold border-b border-heritage-gold/20 pb-1 mt-4 hover:border-heritage-gold transition-all"
+                                    className="inline-block text-[11px] uppercase tracking-widest font-bold text-heritage-gold border-b border-heritage-gold/20 pb-1 mt-4 hover:border-heritage-gold transition-all"
                                 >
                                     Read The Story
                                 </Link>

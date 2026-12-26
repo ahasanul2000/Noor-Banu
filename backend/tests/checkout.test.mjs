@@ -1,7 +1,7 @@
 // Ported from the Laravel app's tests/Feature/CheckoutTest.php.
 import { after, beforeEach, describe, test } from "node:test";
 import assert from "node:assert/strict";
-import { db, get, insert, one, post, resetDb } from "./helpers.mjs";
+import { CUSTOMER, db, get, insert, one, post, resetDb } from "./helpers.mjs";
 
 let kurti;
 let saree;
@@ -24,14 +24,7 @@ beforeEach(async () => {
 
 after(() => db.end());
 
-const customer = (overrides = {}) => ({
-    customer_name: "Rahima",
-    customer_phone: "01712345678",
-    shipping_address: "House 1, Road 2",
-    city: "Dhaka",
-    shipping_area: "outside_dhaka",
-    ...overrides,
-});
+const customer = (overrides = {}) => ({ ...CUSTOMER, shipping_area: "outside_dhaka", ...overrides });
 
 const sizeStock = async (id, size) => {
     const p = await one("SELECT variants, stock FROM products WHERE id = $1", [id]);
@@ -110,19 +103,66 @@ describe("checkout", () => {
         assert.equal((await one("SELECT used_count FROM coupons")).used_count, 1);
     });
 
+    test("an order needs a complete Australian address and an email", async () => {
+        const items = [{ product_id: kurti.id, size: "M", quantity: 1 }];
+        let res = await post("/api/orders", { items });
+        assert.equal(res.status, 422);
+        assert.deepEqual(Object.keys(res.body.errors), [
+            "customer_name", "customer_phone", "customer_email", "shipping_address", "city", "state", "postcode", "shipping_area",
+        ]);
+        for (const [field, value] of [
+            ["customer_email", "mia@example"], ["state", "New South Wales"], ["state", "DHAKA"], ["postcode", "20000"], ["postcode", "ABCD"],
+        ]) {
+            res = await post("/api/orders", customer({ items, [field]: value }));
+            assert.equal(res.status, 422, `${field}: ${value}`);
+            assert.deepEqual(Object.keys(res.body.errors), [field]);
+        }
+        assert.equal((await one("SELECT count(*)::int AS n FROM orders")).n, 0);
+
+        // Postcodes in the Northern Territory start with 0; forms may send a number.
+        res = await post("/api/orders", customer({ items, city: " Darwin ", state: "NT", postcode: "0800" }));
+        assert.equal(res.status, 201, JSON.stringify(res.body));
+        const row = await one("SELECT customer_phone, customer_email, shipping_address, city, state, postcode FROM orders");
+        assert.deepEqual(row, {
+            customer_phone: "0412345678", customer_email: "mia@example.com",
+            shipping_address: "Unit 4, 12 King Street", city: "Darwin", state: "NT", postcode: "0800",
+        });
+    });
+
+    test("phone numbers: Australian ones, and complete ones from other countries", async () => {
+        await db.query("UPDATE products SET stock = 50 WHERE id = $1", [saree.id]);
+        const save = async (customer_phone) => {
+            await db.query("TRUNCATE rate_limits");
+            const res = await post("/api/orders", customer({ customer_phone, items: [{ product_id: saree.id, quantity: 1 }] }));
+            return res.status === 201 ? res.body.data.customer_phone : res.body.errors.customer_phone[0];
+        };
+        for (const [typed, saved] of [
+            ["+61 412 345 678", "0412345678"], ["+61 (0)412 345 678", "0412345678"], ["(02) 9876 5432", "0298765432"],
+            ["+880 1712-345678", "01712345678"], ["01712345678", "01712345678"], ["+64 21 123 4567", "+64211234567"],
+        ]) assert.equal(await save(typed), saved, typed);
+        for (const typed of ["12345", "0412 345 67", "+61 412 345 67", "abc"]) {
+            assert.equal(await save(typed), "Please enter a valid phone number (e.g. 0412 345 678).", typed);
+        }
+    });
+
     test("order tracking requires matching phone", async () => {
-        const res = await post("/api/orders", customer({ items: [{ product_id: kurti.id, size: "M", quantity: 1 }] }));
-        assert.equal(res.status, 201);
+        const items = [{ product_id: kurti.id, size: "M", quantity: 1 }];
+        const track = (number, phone) => get(`/api/orders/track?order_number=${number}&phone=${encodeURIComponent(phone)}`);
 
-        const number = res.body.data.order_number;
-        let track = await get(`/api/orders/track?order_number=${number.toLowerCase()}&phone=%2B8801712345678`);
-        assert.equal(track.status, 200);
-        assert.equal(track.body.data.status, "pending");
-        assert.equal(track.body.data.shipping_address, "House 1, Road 2");
-        assert.equal(track.body.data.admin_note, undefined);
+        for (const [placed, others] of [
+            ["0412 345 678", ["0412345678", "+61412345678", "+61 412 345 678", "0061 412 345 678"]],
+            ["01712345678", ["+8801712345678", "+880 1712-345678"]],
+        ]) {
+            const number = (await post("/api/orders", customer({ customer_phone: placed, items }))).body.data.order_number;
+            for (const phone of [placed, ...others]) assert.equal((await track(number, phone)).status, 200, `${placed} / ${phone}`);
 
-        track = await get(`/api/orders/track?order_number=${number}&phone=01811111111`);
-        assert.equal(track.status, 404);
+            const { data } = (await track(number.toLowerCase(), placed)).body;
+            assert.equal(data.status, "pending");
+            assert.equal(data.shipping_address, "Unit 4, 12 King Street");
+            assert.equal(data.postcode, "2000");
+            assert.equal(data.admin_note, undefined);
+            for (const phone of ["0411 111 111", "01811111111", "+1 412 345 678", "345678"]) assert.equal((await track(number, phone)).status, 404, phone);
+        }
     });
 
     test("price filter uses the sale price", async () => {
@@ -140,8 +180,8 @@ describe("checkout", () => {
     });
 
     test("validation errors use the Laravel shape", async () => {
-        const res = await post("/api/orders", customer({ customer_phone: "12345", items: [{ product_id: kurti.id, size: "M", quantity: 1 }] }));
+        const res = await post("/api/orders", customer({ postcode: "12", items: [{ product_id: kurti.id, size: "M", quantity: 1 }] }));
         assert.equal(res.status, 422);
-        assert.deepEqual(res.body.errors.customer_phone, ["Please enter a valid phone number."]);
+        assert.deepEqual(res.body.errors, { postcode: ["A postcode has 4 digits (e.g. 2000)."] });
     });
 });

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { createContext, useContext, useState, useEffect, useCallback } from "react";
+import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from "react";
 import { api, prefetchCommonData } from "@/lib/api";
 import { getProductPricing, getProductSizes, getProductColors, getStockFor } from "@/lib/utils";
 
@@ -92,11 +92,11 @@ export function StoreProvider({ children }) {
         } catch { /* storage unavailable */ }
     }, [wishlistItems, hydrated]);
 
-    const showToast = useCallback((message) => {
-        setToast({ message, visible: true });
-        setTimeout(() => {
-            setToast({ message: "", visible: false });
-        }, 3000);
+    const toastTimer = useRef(null);
+    const showToast = useCallback((message, { failed = false } = {}) => {
+        clearTimeout(toastTimer.current); // so that an earlier message doesn't take this one away
+        setToast({ message, failed, visible: true });
+        toastTimer.current = setTimeout(() => setToast((shown) => ({ ...shown, visible: false })), 3500);
     }, []);
 
     /**
@@ -106,13 +106,13 @@ export function StoreProvider({ children }) {
     const addToCart = (product, { size = null, color = null, quantity = 1 } = {}) => {
         const sizes = getProductSizes(product);
         if (sizes.length > 0 && !size) {
-            showToast("Please choose a size first.");
+            showToast("Please choose a size first.", { failed: true });
             return false;
         }
         const colors = getProductColors(product);
         const chosenColor = color || (colors.length === 1 ? colors[0] : null);
         if (colors.length > 1 && !chosenColor) {
-            showToast("Please choose a colour first.");
+            showToast("Please choose a colour first.", { failed: true });
             return false;
         }
 
@@ -120,11 +120,11 @@ export function StoreProvider({ children }) {
         const key = cartKey(product.id, size, chosenColor);
         const inBag = cartItems.find((i) => i.key === key)?.quantity || 0;
         if (stock <= 0) {
-            showToast(`${product.name}${size ? ` (${size})` : ""} is out of stock.`);
+            showToast(`${product.name}${size ? ` (${size})` : ""} is out of stock.`, { failed: true });
             return false;
         }
         if (inBag + quantity > stock) {
-            showToast(`Only ${stock} available${size ? ` in size ${size}` : ""}.`);
+            showToast(`Only ${stock} available${size ? ` in size ${size}` : ""}.`, { failed: true });
             return false;
         }
 

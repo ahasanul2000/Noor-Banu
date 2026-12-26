@@ -1,8 +1,8 @@
 import { prisma } from "./db";
 import { ValidationError } from "./http";
-import { BD_PHONE, normalisePhone } from "./validate";
+import { MOBILE, normalisePhone } from "@/lib/phone";
 
-export const PHONE_RULE = { required: true, string: true, regex: BD_PHONE };
+export const PHONE_RULE = { required: true, string: true, regex: MOBILE };
 export const PASSWORD_RULE = { required: true, string: true, min: 8, confirmed: true };
 
 // Long enough, but the first ones anybody would try.
@@ -34,9 +34,10 @@ export async function findUserByEmail(email) {
 }
 
 export const ACCOUNT_MESSAGES = {
-    "phone.regex": "Please enter a valid Bangladeshi mobile number (e.g. 01712345678).",
+    "phone.regex": "Please enter a valid Australian mobile number (e.g. 0412 345 678).",
     "phone.unique": "An account with this mobile number already exists. Please log in.",
     "email.unique": "An account with this email already exists. Please log in.",
+    "postcode.regex": "A postcode has 4 digits (e.g. 2000).",
 };
 
 /** Laravel-style unique checks for phone/email, ignoring the user being edited. */

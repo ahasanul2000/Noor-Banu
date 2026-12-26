@@ -1,7 +1,7 @@
 // Ported from the Laravel app's tests/Feature/AccountTest.php.
 import { after, beforeEach, describe, test } from "node:test";
 import assert from "node:assert/strict";
-import { createAdmin, db, get, insert, one, post, put, resetDb } from "./helpers.mjs";
+import { createAdmin, CUSTOMER, db, get, insert, one, post, put, resetDb } from "./helpers.mjs";
 
 beforeEach(resetDb);
 after(() => db.end());
@@ -43,15 +43,40 @@ describe("customer accounts", () => {
         assert.equal((await get("/api/account", { token: "1|not-a-real-token" })).status, 401);
     });
 
+    test("Australian mobile numbers, however they are typed", async () => {
+        let res = await register({ phone: "+61 412 345 678" });
+        assert.equal(res.status, 201, JSON.stringify(res.body));
+        assert.equal(res.body.data.phone, "0412345678");
+        assert.equal((await register({ phone: "0412 345 678" })).status, 422); // the same phone
+
+        for (const login of ["0412345678", "0412 345 678", "+61412345678", "412345678"]) {
+            assert.equal((await post("/api/auth/login", { login, password: "secret123" })).status, 200, login);
+        }
+        for (const phone of ["0412 345 67", "02 9876 5432", "+1 412 345 6789"]) {
+            res = await register({ phone });
+            assert.equal(res.status, 422, phone);
+            assert.match(res.body.errors.phone[0], /valid Australian mobile number/);
+        }
+    });
+
+    test("the saved address has a state and a postcode", async () => {
+        const { token } = (await register({ phone: "0412 345 678" })).body;
+        const profile = { name: "Mia", phone: "0412 345 678", address: "12 King Street", city: "Newtown", state: "NSW", postcode: "2042", shipping_area: "inside_dhaka" };
+        let res = await put("/api/account", profile, { token });
+        assert.equal(res.status, 200, JSON.stringify(res.body));
+        for (const field of ["city", "state", "postcode"]) assert.equal(res.body.data[field], profile[field]);
+
+        res = await put("/api/account", { ...profile, state: "XX", postcode: "204" }, { token });
+        assert.equal(res.status, 422);
+        assert.deepEqual(Object.keys(res.body.errors), ["state", "postcode"]);
+        assert.equal((await get("/api/account", { token })).body.data.postcode, "2042");
+    });
+
     test("orders placed while logged in appear in history", async () => {
         const token = (await register()).body.token;
         const category = await insert("categories", { name: "Sarees", slug: "sarees" });
         const product = await insert("products", { category_id: category.id, name: "Saree", slug: "saree", price: 1000, stock: 5 });
-        const order = {
-            customer_name: "Rahima", customer_phone: "01712345678", shipping_address: "Road 2",
-            city: "Dhaka", shipping_area: "inside_dhaka",
-            items: [{ product_id: product.id, quantity: 1 }],
-        };
+        const order = { ...CUSTOMER, items: [{ product_id: product.id, quantity: 1 }] };
         assert.equal((await post("/api/orders", order, { token })).status, 201);
         assert.equal((await post("/api/orders", order)).status, 201); // guest
 

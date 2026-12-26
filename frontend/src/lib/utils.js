@@ -10,14 +10,31 @@ export function cn(...classes) {
 }
 
 /**
- * Format price with currency (Australian grouping, e.g. A$1,250.00)
+ * Format price with currency, with cents only when there are any (A$1,250 or A$79.05)
  * @param {number} price - Price to format
  * @param {string} currency - Currency symbol (default: 'A$')
  * @returns {string} Formatted price
  */
 export function formatPrice(price, currency = 'A$') {
-    const amount = Number(price) || 0;
-    return `${currency}${amount.toLocaleString('en-AU', { maximumFractionDigits: 0 })}`;
+    const cents = Math.round((Number(price) || 0) * 100);
+    return `${currency}${(cents / 100).toLocaleString('en-AU', { minimumFractionDigits: cents % 100 ? 2 : 0 })}`;
+}
+
+/** A date as shoppers read it, e.g. "26 Oct 2026". */
+export function formatDate(value) {
+    return new Intl.DateTimeFormat('en-AU', { dateStyle: 'medium', timeZone: 'Australia/Sydney' }).format(new Date(value));
+}
+
+/** The first words of an article's HTML as plain text, for previews and descriptions. */
+export function excerpt(html, length = 140) {
+    const text = String(html || '')
+        .replace(/<[^>]*>/g, ' ')
+        .replace(/&nbsp;/g, ' ').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#0?39;/g, "'").replace(/&amp;/g, '&')
+        .replace(/\s+/g, ' ')
+        .trim();
+    if (text.length <= length) return text;
+    const end = text.lastIndexOf(' ', length);
+    return `${text.slice(0, end > 0 ? end : length)}…`;
 }
 
 /**

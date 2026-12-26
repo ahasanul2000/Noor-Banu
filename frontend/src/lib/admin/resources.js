@@ -275,8 +275,33 @@ export const RESOURCES = {
         fields: [
             { name: "key", label: "Key", type: "text", required: true, max: 100, pattern: "^[a-z0-9_]+$", hint: "Lowercase letters, numbers and _ only, e.g. contact_phone." },
             { name: "type", label: "Type", type: "select", required: true, default: "text", options: { text: "Text", textarea: "Textarea", email: "Email", url: "URL", number: "Number" } },
-            { name: "value", label: "Value", type: "textarea", hint: "Checkout uses shipping_inside_dhaka (Metro), shipping_outside_dhaka (Regional) and free_shipping_threshold (0 turns free delivery off). cod_enabled = 0 hides Cash on Delivery." },
+            {
+                name: "value", label: "Value", type: "textarea",
+                hint: "Delivery prices: shipping_inside_dhaka (Metro), shipping_outside_dhaka (Regional), free_shipping_threshold (0 turns free delivery off). "
+                    + "cod_enabled = 0 hides Cash on Delivery. return_days is the number of days to send something back. "
+                    + "contact_phone, whatsapp_number (with country code, e.g. +61 412 345 678) and contact_email are shown in the shop once they are filled in. "
+                    + "order_alert_email gets an e-mail for every new order and message (empty: contact_email gets it). abn is shown in the footer and on invoices.",
+            },
         ],
+    },
+
+    // Written by customers on the contact page. The admin reads and answers them (app/admin/(panel)/messages/[id]).
+    messages: {
+        model: "contactMessage",
+        label: "Messages",
+        singular: "message",
+        icon: "inbox",
+        canCreate: false,
+        orderBy: { id: "desc" },
+        search: ["name", "email", "topic", "message"],
+        columns: [
+            { key: "name", label: "From" },
+            { key: "topic", label: "About" },
+            { key: "message", label: "Message", truncate: 90 },
+            { key: "is_read", label: "Read", type: "bool" },
+            { key: "created_at", label: "Received", type: "date" },
+        ],
+        fields: [{ name: "is_read", label: "Read", type: "switch" }],
     },
 
     subscribers: {

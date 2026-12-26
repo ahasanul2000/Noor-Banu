@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Search } from "lucide-react";
 import { adminGet } from "@/lib/adminApi";
-import { ORDER_STATUSES } from "@/lib/orderStatus";
+import { ORDER_STATUSES, PAYMENT_METHODS, suburbLine } from "@/lib/orderStatus";
 import { dateTime, taka } from "@/lib/admin/format";
 import { PaymentBadge, StatusBadge } from "@/components/admin/Badges";
 import { Pagination } from "@/components/admin/Pagination";
@@ -28,17 +28,17 @@ export default async function OrdersPage({ searchParams }) {
             <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
                 <div>
                     <h1 className="font-serif text-3xl text-emerald-royal">Orders</h1>
-                    <p className="text-stone-500 text-sm mt-1">{total} {status ? ORDER_STATUSES[status].toLowerCase() : ""} orders{q ? ` matching “${q}”` : ""}</p>
+                    <p className="text-stone-500 text-sm mt-1">{total} {ORDER_STATUSES[status]?.toLowerCase()} orders{status === "todo" ? " to do" : ""}{q ? ` matching “${q}”` : ""}</p>
                 </div>
                 <form className="relative w-full sm:w-80" action="/admin/orders">
                     {status && <input type="hidden" name="status" value={status} />}
                     <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-stone-400" />
-                    <input name="q" defaultValue={q} placeholder="Order #, name, phone…" className="admin-input pl-9" aria-label="Search orders" />
+                    <input name="q" defaultValue={q} placeholder="Order #, name, phone, postcode…" className="admin-input !pl-9" aria-label="Search orders" />
                 </form>
             </div>
 
             <nav className="flex gap-1.5 overflow-x-auto pb-1" aria-label="Filter by status">
-                {[["", "All", all], ...Object.entries(ORDER_STATUSES).map(([k, l]) => [k, l, countBy[k] ?? 0])].map(([key, label, n]) => (
+                {[["", "All", all], ["todo", "To do", meta.todo], ...Object.entries(ORDER_STATUSES).map(([k, l]) => [k, l, countBy[k] ?? 0])].map(([key, label, n]) => (
                     <Link
                         key={key || "all"}
                         href={tabHref(key)}
@@ -56,17 +56,17 @@ export default async function OrdersPage({ searchParams }) {
                 <div className="overflow-x-auto">
                     <table className="admin-table">
                         <thead>
-                            <tr><th>Order #</th><th>Customer</th><th>City</th><th>Total</th><th>Status</th><th>Payment</th><th>Placed at</th></tr>
+                            <tr><th>Order #</th><th>Customer</th><th>Suburb</th><th>Total</th><th>Status</th><th>Payment</th><th>Placed at</th></tr>
                         </thead>
                         <tbody>
                             {rows.map((o) => (
                                 <tr key={o.id}>
                                     <td><Link href={`/admin/orders/${o.id}`} className="font-bold text-emerald-royal hover:underline">{o.order_number}</Link></td>
                                     <td>{o.customer_name}<span className="block text-xs text-stone-500">{o.customer_phone}</span></td>
-                                    <td>{o.city || "—"}</td>
+                                    <td>{suburbLine(o) || "—"}</td>
                                     <td className="font-bold tabular-nums">{taka(o.total)}</td>
                                     <td><StatusBadge status={o.status} /></td>
-                                    <td><PaymentBadge status={o.payment_status} /></td>
+                                    <td><PaymentBadge status={o.payment_status} /><span className="block text-xs text-stone-500 mt-0.5 whitespace-nowrap">{PAYMENT_METHODS[o.payment_method] ?? o.payment_method}</span></td>
                                     <td className="text-stone-500 whitespace-nowrap">{dateTime(o.created_at)}</td>
                                 </tr>
                             ))}

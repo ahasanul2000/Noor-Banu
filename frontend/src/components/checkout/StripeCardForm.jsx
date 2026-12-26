@@ -5,7 +5,7 @@ import { PaymentElement, useStripe, useElements } from "@stripe/react-stripe-js"
 import { Loader2, Lock } from "lucide-react";
 
 // Rendered inside <Elements> once we have a client_secret. Confirms the card and,
-// when no redirect (3-D Secure) is needed, calls onPaid() so the page can finish.
+// when the payment didn't have to leave this page, calls onPaid(status) with "succeeded" or "processing".
 export function StripeCardForm({ amountLabel, returnUrl, onPaid, onCancel }) {
     const stripe = useStripe();
     const elements = useElements();
@@ -41,7 +41,7 @@ export function StripeCardForm({ amountLabel, returnUrl, onPaid, onCancel }) {
             return;
         }
         if (paymentIntent && (paymentIntent.status === "succeeded" || paymentIntent.status === "processing")) {
-            onPaid();
+            onPaid(paymentIntent.status);
             return;
         }
         setError("Payment could not be completed. Please try again.");
@@ -72,9 +72,9 @@ export function StripeCardForm({ amountLabel, returnUrl, onPaid, onCancel }) {
                 type="button"
                 onClick={cancel}
                 disabled={processing || cancelling}
-                className="w-full text-xs text-emerald-royal/60 hover:text-emerald-royal underline disabled:opacity-50"
+                className="w-full text-xs text-emerald-royal/75 hover:text-emerald-royal underline disabled:opacity-50"
             >
-                {cancelling ? "Cancelling…" : "Cancel and choose another method"}
+                {cancelling ? "Cancelling…" : "Go back without paying"}
             </button>
         </form>
     );

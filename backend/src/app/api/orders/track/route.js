@@ -3,11 +3,12 @@ import { prisma } from "@/lib/server/db";
 import { toCustomerArray } from "@/lib/server/orders";
 import { throttle } from "@/lib/server/rateLimit";
 import { validate } from "@/lib/server/validate";
+import { normalisePhone } from "@/lib/phone";
 
-// The last 11 digits, so "+8801..." and "01..." both match. Empty when it isn't a phone number.
+// The same for "+61 412 345 678" and "0412345678". Empty when it isn't a phone number.
 const phoneKey = (phone) => {
-    const digits = String(phone ?? "").replace(/\D/g, "");
-    return digits.length >= 6 ? digits.slice(-11) : "";
+    const digits = String(normalisePhone(phone) ?? "").replace(/\D/g, "");
+    return digits.length >= 6 ? digits : "";
 };
 
 /** Customers track an order with its number plus the phone number used to place it. */
@@ -28,6 +29,8 @@ export const GET = handle(async (request) => {
     const found = toCustomerArray(order);
     // Order numbers without a random ending (NB000123) can be found by counting. Whoever does that
     // with somebody's phone number must not learn where they live.
-    if (!found.order_number.includes("-")) Object.assign(found, { customer_name: null, shipping_address: null, city: null });
+    if (!found.order_number.includes("-")) {
+        Object.assign(found, { customer_name: null, shipping_address: null, city: null, state: null, postcode: null });
+    }
     return json({ data: found });
 });

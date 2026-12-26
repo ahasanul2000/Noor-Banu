@@ -1,31 +1,18 @@
-import { blogs } from "@/data/blogs";
+import { SITE_URL } from "@/constants/site";
+import { api } from "@/lib/api";
 
-export default function sitemap() {
-    const baseUrl = "https://noorbanu.com";
+export const revalidate = 3600;
 
-    const blogRoutes = blogs.map((blog) => ({
-        url: `${baseUrl}/blog/${blog.slug}`,
-        lastModified: new Date(),
-        changeFrequency: 'weekly',
-        priority: 0.6,
-    }));
+const PAGES = [
+    "", "/shop", "/lookbook", "/blog", "/about", "/contact", "/size-guide", "/faq", "/shipping-returns", "/track-order", "/privacy", "/terms",
+];
 
-    const routes = [
-        "",
-        "/jewelry",
-        "/dresses",
-        "/perfumes",
-        "/blog",
-        "/shop",
-        "/about",
-        "/contact",
-        "/track-order"
-    ].map((route) => ({
-        url: `${baseUrl}${route}`,
-        lastModified: new Date(),
-        changeFrequency: route === "" ? "daily" : "weekly",
-        priority: route === "" ? 1 : 0.8,
-    }));
-
-    return [...routes, ...blogRoutes];
+export default async function sitemap() {
+    const [products, blogs] = await Promise.all([api.getProducts(), api.getBlogs()]);
+    const entry = (path, updated) => ({ url: `${SITE_URL}${path}`, ...(updated ? { lastModified: updated } : {}) });
+    return [
+        ...PAGES.map((path) => entry(path)),
+        ...(products ?? []).map((product) => entry(`/product/${product.slug || product.id}`, product.updated_at)),
+        ...(blogs ?? []).map((blog) => entry(`/blog/${blog.slug}`, blog.updated_at)),
+    ];
 }

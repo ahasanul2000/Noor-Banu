@@ -6,10 +6,12 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import {
-    ShoppingBag, Heart, ChevronLeft, ChevronRight, Star, ShieldCheck, Truck, RefreshCw,
-    Banknote, Minus, Plus, Ruler, Zap,
+    ShoppingBag, Heart, ChevronLeft, ChevronRight, ShieldCheck, Truck, RefreshCw,
+    Banknote, CreditCard, MessageCircle, Minus, Plus, Ruler, Zap,
 } from "lucide-react";
 import { useStore } from "@/context/StoreContext";
+import { getContact } from "@/lib/contact";
+import { getPolicy } from "@/lib/policy";
 import {
     cn,
     formatPrice,
@@ -22,7 +24,42 @@ import {
     getStockFor,
 } from "@/lib/utils";
 
-export function ProductDetail({ product }) {
+/** Delivery, returns, payment and where to ask, next to the product. */
+function ServiceNotes({ product, settings }) {
+    const { prices, freeFrom, returnDays, cod } = getPolicy(settings);
+    const { whatsappHref } = getContact(settings);
+    const askHref = whatsappHref
+        ? `${whatsappHref}?text=${encodeURIComponent(`Hello! I have a question about "${product.name}".`)}`
+        : `/contact?product=${encodeURIComponent(product.name)}`;
+    const notes = [
+        {
+            Icon: Truck, title: "Delivery across Australia", href: "/shipping-returns",
+            text: `Metro ${prices.inside_dhaka}, Regional ${prices.outside_dhaka}${freeFrom ? `. Free from ${freeFrom}` : ""}`,
+        },
+        returnDays > 0 && { Icon: RefreshCw, title: "Easy size exchange", text: `Within ${returnDays} days`, href: "/shipping-returns#returns" },
+        process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY && { Icon: CreditCard, title: "Secure card payment" },
+        cod && { Icon: Banknote, title: "Cash on Delivery available" },
+        { Icon: ShieldCheck, title: "Quality checked before we pack it" },
+        { Icon: MessageCircle, title: whatsappHref ? "Ask us on WhatsApp" : "Ask us about this piece", href: askHref },
+    ].filter(Boolean);
+    return (
+        <ul className="space-y-5 bg-white p-6 md:p-8 rounded-2xl shadow-xl border border-heritage-gold/5">
+            {notes.map(({ Icon, title, text, href }) => (
+                <li key={title} className="flex items-start gap-4 text-sm md:text-base text-emerald-royal">
+                    <Icon size={20} className="text-heritage-gold flex-shrink-0 mt-0.5" aria-hidden="true" />
+                    <span>
+                        {href ? (
+                            <Link href={href} {...(href.startsWith("http") ? { target: "_blank", rel: "noopener noreferrer" } : {})} className="font-bold underline underline-offset-4 decoration-heritage-gold/40 hover:text-heritage-gold">{title}</Link>
+                        ) : <strong>{title}</strong>}
+                        {text && <span className="block text-sm text-emerald-royal/80">{text}</span>}
+                    </span>
+                </li>
+            ))}
+        </ul>
+    );
+}
+
+export function ProductDetail({ product, settings }) {
     const router = useRouter();
     const { addToCart, toggleWishlist, wishlistItems } = useStore();
     const [activeImage, setActiveImage] = useState(0);
@@ -89,7 +126,7 @@ export function ProductDetail({ product }) {
                             </AnimatePresence>
 
                             {soldOut && (
-                                <div className="absolute top-4 left-4 z-10 px-4 py-1.5 bg-emerald-royal/90 text-white text-[10px] uppercase tracking-[0.3em] font-bold rounded-full shadow-lg">
+                                <div className="absolute top-4 left-4 z-10 px-4 py-1.5 bg-emerald-royal/90 text-white text-[11px] uppercase tracking-[0.3em] font-bold rounded-full shadow-lg">
                                     Sold out
                                 </div>
                             )}
@@ -141,13 +178,13 @@ export function ProductDetail({ product }) {
                             className="space-y-4"
                         >
                             <div className="flex flex-wrap items-center gap-2">
-                                <span className="text-heritage-gold text-[10px] md:text-xs uppercase tracking-[0.3em] font-bold">
+                                <span className="text-heritage-gold text-[11px] md:text-xs uppercase tracking-[0.3em] font-bold">
                                     {product.category?.name || product.category}
                                 </span>
                                 {product.badge && (
                                     <>
                                         <div className="w-1 h-1 rounded-full bg-heritage-gold/30"></div>
-                                        <span className="bg-heritage-gold text-white text-[9px] md:text-[10px] uppercase font-bold px-3 py-1 rounded-full tracking-widest shadow-sm">
+                                        <span className="bg-heritage-gold text-white text-[11px] uppercase font-bold px-3 py-1 rounded-full tracking-widest shadow-sm">
                                             {product.badge}
                                         </span>
                                     </>
@@ -156,34 +193,26 @@ export function ProductDetail({ product }) {
                             <h1 className="text-3xl md:text-4xl xl:text-5xl font-serif text-emerald-royal leading-tight">
                                 {product.name}
                             </h1>
-                            <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
-                                <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-                                    <p className={cn("text-3xl md:text-4xl font-bold tabular-nums tracking-tight", onSale ? "text-deep-maroon" : "text-emerald-royal")}>
-                                        {formatPrice(price)}
-                                    </p>
-                                    {onSale && (
-                                        <>
-                                            <span className="text-lg text-emerald-royal/40 line-through tabular-nums">{formatPrice(original)}</span>
-                                            <span className="bg-deep-maroon text-white text-[10px] uppercase font-bold px-3 py-1 rounded-full tracking-widest">
-                                                Save {percentOff}%
-                                            </span>
-                                        </>
-                                    )}
-                                </div>
-                                <div className="flex items-center gap-1 text-heritage-gold sm:pl-6 sm:border-l border-heritage-gold/20">
-                                    {[...Array(5)].map((_, i) => (
-                                        <Star key={i} size={16} className="fill-current" />
-                                    ))}
-                                    <span className="text-emerald-royal/40 text-[10px] md:text-xs ml-2 font-bold uppercase tracking-widest">Royal Reviews</span>
-                                </div>
+                            <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                                <p className={cn("text-3xl md:text-4xl font-bold tabular-nums tracking-tight", onSale ? "text-deep-maroon" : "text-emerald-royal")}>
+                                    {formatPrice(price)}
+                                </p>
+                                {onSale && (
+                                    <>
+                                        <span className="text-lg text-emerald-royal/75 line-through tabular-nums">{formatPrice(original)}</span>
+                                        <span className="bg-deep-maroon text-white text-[11px] uppercase font-bold px-3 py-1 rounded-full tracking-widest">
+                                            Save {percentOff}%
+                                        </span>
+                                    </>
+                                )}
                             </div>
-                            <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-[10px] md:text-xs uppercase tracking-widest font-bold">
+                            <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-[11px] md:text-xs uppercase tracking-widest font-bold">
                                 <span className={cn("flex items-center gap-2", soldOut ? "text-deep-maroon" : "text-emerald-royal")}>
                                     <span className={cn("w-2 h-2 rounded-full", soldOut ? "bg-deep-maroon" : "bg-emerald-500")}></span>
                                     {soldOut ? "Sold out" : "In stock"}
                                 </span>
                                 {product.sku && (
-                                    <span className="text-emerald-royal/40">SKU: {product.sku}</span>
+                                    <span className="text-emerald-royal/75">SKU: {product.sku}</span>
                                 )}
                             </div>
                         </motion.div>
@@ -207,12 +236,12 @@ export function ProductDetail({ product }) {
                             {sizes.length > 0 && (
                                 <div className="space-y-3">
                                     <div className="flex items-center justify-between gap-4">
-                                        <span className="text-[10px] md:text-xs uppercase tracking-[0.25em] font-bold text-emerald-royal">
+                                        <span className="text-[11px] md:text-xs uppercase tracking-[0.25em] font-bold text-emerald-royal">
                                             Size{size && <span className="text-heritage-gold">: {size}</span>}
                                         </span>
                                         <Link
                                             href="/size-guide"
-                                            className="flex items-center gap-1.5 text-[10px] uppercase tracking-widest font-bold text-heritage-gold hover:text-emerald-royal transition-colors"
+                                            className="flex items-center gap-1.5 text-[11px] uppercase tracking-widest font-bold text-heritage-gold hover:text-emerald-royal transition-colors"
                                         >
                                             <Ruler size={14} />
                                             Size Guide
@@ -251,7 +280,7 @@ export function ProductDetail({ product }) {
 
                             {colors.length > 0 && (
                                 <div className="space-y-3">
-                                    <span className="block text-[10px] md:text-xs uppercase tracking-[0.25em] font-bold text-emerald-royal">
+                                    <span className="block text-[11px] md:text-xs uppercase tracking-[0.25em] font-bold text-emerald-royal">
                                         Colour{color && <span className="text-heritage-gold">: {color}</span>}
                                     </span>
                                     <div className="flex flex-wrap gap-2">
@@ -276,7 +305,7 @@ export function ProductDetail({ product }) {
 
                             {!soldOut && (
                                 <div className="space-y-3">
-                                    <span className="block text-[10px] md:text-xs uppercase tracking-[0.25em] font-bold text-emerald-royal">
+                                    <span className="block text-[11px] md:text-xs uppercase tracking-[0.25em] font-bold text-emerald-royal">
                                         Quantity
                                     </span>
                                     <div className="inline-flex items-center bg-white border border-heritage-gold/20 rounded-lg">
@@ -336,7 +365,7 @@ export function ProductDetail({ product }) {
                                     }`}
                             >
                                 <Heart size={20} className={isWishlisted ? "fill-current" : ""} />
-                                {isWishlisted ? "Saved in My Sanctuary" : "Save to My Sanctuary"}
+                                {isWishlisted ? "Saved to wishlist" : "Save to wishlist"}
                             </button>
                         </motion.div>
 
@@ -344,7 +373,7 @@ export function ProductDetail({ product }) {
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-10">
                             {details.length > 0 && (
                                 <div className="space-y-5">
-                                    <h4 className="font-serif text-xl md:text-2xl text-emerald-royal">Shundor (Beautiful) Details</h4>
+                                    <h4 className="font-serif text-xl md:text-2xl text-emerald-royal">Details</h4>
                                     <ul className="space-y-4">
                                         {details.map((detail, idx) => (
                                             <li key={idx} className="flex items-center gap-4 text-sm md:text-base text-gray-500 font-light">
@@ -356,24 +385,7 @@ export function ProductDetail({ product }) {
                                 </div>
                             )}
 
-                            <div className="space-y-5 bg-white p-8 rounded-2xl shadow-xl border border-heritage-gold/5 flex flex-col justify-center">
-                                <div className="flex items-center gap-4 text-sm md:text-base text-emerald-royal font-bold">
-                                    <Banknote size={20} className="text-heritage-gold flex-shrink-0" />
-                                    <span>Cash on Delivery available</span>
-                                </div>
-                                <div className="flex items-center gap-4 text-sm md:text-base text-emerald-royal font-bold">
-                                    <ShieldCheck size={20} className="text-heritage-gold flex-shrink-0" />
-                                    <span>Real Nawabi Quality</span>
-                                </div>
-                                <div className="flex items-center gap-4 text-sm md:text-base text-emerald-royal font-bold">
-                                    <Truck size={20} className="text-heritage-gold flex-shrink-0" />
-                                    <span>Fast Royal Delivery</span>
-                                </div>
-                                <div className="flex items-center gap-4 text-sm md:text-base text-emerald-royal font-bold">
-                                    <RefreshCw size={20} className="text-heritage-gold flex-shrink-0" />
-                                    <span>Easy 14-day Exchange</span>
-                                </div>
-                            </div>
+                            <ServiceNotes product={product} settings={settings} />
                         </div>
                     </div>
 

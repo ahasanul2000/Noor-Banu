@@ -7,8 +7,6 @@ import { getSetting } from "./settings";
 import { couponDiscount, couponError, normaliseCode } from "./coupons";
 import { finalPrice, hasVariants, stockChange, stockFor } from "./products";
 
-export { SHIPPING_AREAS } from "@/lib/orderStatus";
-
 export async function shippingCost(area, amount, client = prisma) {
     const threshold = Number(await getSetting("free_shipping_threshold", 0, client)) || 0;
     if (threshold > 0 && amount >= threshold) return 0;

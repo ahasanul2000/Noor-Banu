@@ -4,7 +4,7 @@ import React, { useState, useEffect } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
-import { Star, ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 
 import { api } from "@/lib/api";
 import { getOptimizedImage } from "@/lib/utils";
@@ -24,7 +24,6 @@ export function Hero() {
                     ...slide,
                     highlight: slide.highlight || slide.title.split(' ')[0], // Simple fallback for highlight
                     description: slide.subtitle, // API 'subtitle' maps to UI 'description'
-                    topRated: "Bespoke Collection" // Static for now or add to API
                 }));
                 setSlides(mappedSlides);
             }
@@ -93,7 +92,7 @@ export function Hero() {
                                 initial={{ opacity: 0, y: 20 }}
                                 animate={{ opacity: 1, y: 0 }}
                                 transition={{ delay: 0.2 }}
-                                className="text-heritage-gold uppercase tracking-[0.2em] text-[10px] md:text-sm font-bold bg-heritage-gold/10 px-4 py-1 rounded-full inline-block mb-2"
+                                className="text-heritage-gold uppercase tracking-[0.2em] text-[11px] md:text-sm font-bold bg-heritage-gold/10 px-4 py-1 rounded-full inline-block mb-2"
                             >
                                 {slides[currentSlide].highlight} Collection
                             </motion.span>
@@ -124,33 +123,16 @@ export function Hero() {
                             >
                                 <Link
                                     href={slides[currentSlide].button_link || "/shop"}
-                                    className="px-8 py-3 md:py-4 bg-emerald-royal text-white uppercase tracking-widest text-[10px] md:text-xs font-bold hover:bg-heritage-gold transition-colors duration-300 shadow-xl"
+                                    className="px-8 py-3 md:py-4 bg-emerald-royal text-white uppercase tracking-widest text-[11px] md:text-xs font-bold hover:bg-heritage-gold transition-colors duration-300 shadow-xl"
                                 >
-                                    {slides[currentSlide].button_text || "Shop My Boutique"}
+                                    {slides[currentSlide].button_text || "Shop the Collection"}
                                 </Link>
                                 <Link
                                     href="/about"
-                                    className="px-8 py-3 md:py-4 border border-emerald-royal text-emerald-royal uppercase tracking-widest text-[10px] md:text-xs font-bold hover:bg-emerald-royal hover:text-white transition-colors duration-300"
+                                    className="px-8 py-3 md:py-4 border border-emerald-royal text-emerald-royal uppercase tracking-widest text-[11px] md:text-xs font-bold hover:bg-emerald-royal hover:text-white transition-colors duration-300"
                                 >
-                                    My Royal Story
+                                    Our Story
                                 </Link>
-                            </motion.div>
-
-                            <motion.div
-                                initial={{ opacity: 0 }}
-                                animate={{ opacity: 0.7 }}
-                                transition={{ delay: 0.6 }}
-                                className="hidden md:flex items-center gap-8 pt-8"
-                            >
-                                <div>
-                                    <p className="font-serif text-2xl">500+</p>
-                                    <p className="text-xs uppercase tracking-wider">Royal Items</p>
-                                </div>
-                                <div className="w-px h-8 bg-gray-300"></div>
-                                <div>
-                                    <p className="font-serif text-2xl">24k</p>
-                                    <p className="text-xs uppercase tracking-wider">Happy Hearts</p>
-                                </div>
                             </motion.div>
                         </div>
 
@@ -176,23 +158,6 @@ export function Hero() {
                                     />
                                     <div className="absolute inset-0 bg-gradient-to-t from-emerald-royal/40 to-transparent"></div>
                                 </div>
-
-                                {/* Floating Top Rated Badge */}
-                                <motion.div
-                                    initial={{ y: 20, opacity: 0 }}
-                                    animate={{ y: [0, -10, 0], opacity: 1 }}
-                                    transition={{
-                                        y: { repeat: Infinity, duration: 3, ease: "easeInOut" },
-                                        opacity: { duration: 0.5 },
-                                    }}
-                                    className="absolute -bottom-2 -right-2 md:-bottom-4 md:-right-4 bg-white p-2 md:p-4 shadow-xl rounded-lg z-20 max-w-[100px] md:max-w-[150px]"
-                                >
-                                    <div className="flex items-center gap-1 md:gap-2 mb-0.5 md:mb-1">
-                                        <Star size={8} className="text-gold-accent fill-gold-accent" />
-                                        <span className="text-[8px] md:text-xs font-bold">Top Rated</span>
-                                    </div>
-                                    <p className="font-serif text-[10px] md:text-sm">{slides[currentSlide].topRated}</p>
-                                </motion.div>
                             </motion.div>
                         </div>
                     </motion.div>
@@ -216,21 +181,27 @@ export function Hero() {
                     </button>
                 </div>
 
-                {/* Slider Pagination Dots */}
-                <div className="absolute bottom-4 md:bottom-8 left-1/2 -translate-x-1/2 flex gap-2 md:gap-3">
-                    {slides.map((_, index) => (
-                        <button
-                            key={index}
-                            onClick={() => setCurrentSlide(index)}
-                            className={`w-1 h-1 md:w-3 md:h-3 rounded-full transition-all duration-300 ${index === currentSlide
-                                ? "bg-emerald-royal w-3 md:w-8"
-                                : "bg-emerald-royal/20 hover:bg-emerald-royal/50"
-                                }`}
-                            aria-label={`Go to slide ${index + 1}`}
-                            aria-current={index === currentSlide ? "true" : "false"}
-                        />
-                    ))}
-                </div>
+                {/* Slider dots, below the buttons so that they never cover them on a phone */}
+                {slides.length > 1 && (
+                    <div className="flex justify-center mt-6 md:mt-10">
+                        {slides.map((slide, index) => (
+                            <button
+                                key={slide.id}
+                                onClick={() => setCurrentSlide(index)}
+                                className="group/dot p-2.5 md:p-2"
+                                aria-label={`Go to slide ${index + 1}`}
+                                aria-current={index === currentSlide ? "true" : "false"}
+                            >
+                                <span
+                                    className={`block h-2 md:h-3 rounded-full transition-all duration-300 ${index === currentSlide
+                                        ? "bg-emerald-royal w-6 md:w-8"
+                                        : "bg-emerald-royal/30 w-2 md:w-3 group-hover/dot:bg-emerald-royal/60"
+                                        }`}
+                                />
+                            </button>
+                        ))}
+                    </div>
+                )}
             </div>
         </section>
     );

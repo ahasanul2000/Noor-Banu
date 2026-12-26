@@ -1,8 +1,8 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ChevronLeft, Lock, MessageSquare, Printer } from "lucide-react";
+import { AlertTriangle, ChevronLeft, Lock, MessageSquare, Printer } from "lucide-react";
 import { adminGet } from "@/lib/adminApi";
-import { SHIPPING_AREAS } from "@/lib/orderStatus";
+import { PAYMENT_METHODS, RESTOCKED_STATUSES, SHIPPING_AREAS, suburbLine } from "@/lib/orderStatus";
 import { dateTime, taka } from "@/lib/admin/format";
 import { getOptimizedImage } from "@/lib/utils";
 import { PaymentBadge, StatusBadge } from "@/components/admin/Badges";
@@ -17,6 +17,8 @@ export default async function OrderPage({ params }) {
     const { id } = await params;
     if (!/^\d+$/.test(id)) notFound();
     const { data: order } = await adminGet(`orders/${id}`);
+    // The customer opened the card form but the payment hasn't arrived.
+    const waitsForCard = order.payment_method === "card" && order.payment_status === "unpaid" && !RESTOCKED_STATUSES.includes(order.status);
     const units = order.order_items.reduce((s, i) => s + i.quantity, 0);
 
     return (
@@ -33,6 +35,13 @@ export default async function OrderPage({ params }) {
                     <a href={`/admin/invoice/${order.id}`} target="_blank" rel="noreferrer" className="admin-btn"><Printer size={16} /> Invoice</a>
                 </div>
             </div>
+
+            {waitsForCard && (
+                <p className="flex items-start gap-2.5 rounded-lg bg-amber-50 text-amber-900 px-4 py-3 text-sm">
+                    <AlertTriangle size={18} className="shrink-0 mt-0.5" aria-hidden="true" />
+                    <span><b>Not paid yet, so don&apos;t send it.</b> The customer chose to pay by card and has not finished. This order changes to Paid by itself when the payment arrives.</span>
+                </p>
+            )}
 
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-5 items-start">
                 <div className="lg:col-span-2 space-y-5">
@@ -76,7 +85,7 @@ export default async function OrderPage({ params }) {
                             )}
                             <div className="flex justify-between"><dt className="text-stone-500">Delivery ({SHIPPING_AREAS[order.shipping_area] ?? "—"})</dt><dd className="tabular-nums">{order.shipping_cost > 0 ? taka(order.shipping_cost) : "Free"}</dd></div>
                             <div className="flex justify-between border-t border-stone-200 pt-2 mt-2 text-lg font-bold"><dt>Total</dt><dd className="tabular-nums">{taka(order.total)}</dd></div>
-                            <div className="flex justify-end items-center gap-2 text-xs text-stone-500">Cash on Delivery <PaymentBadge status={order.payment_status} /></div>
+                            <div className="flex justify-end items-center gap-2 text-xs text-stone-500">{PAYMENT_METHODS[order.payment_method] ?? order.payment_method} <PaymentBadge status={order.payment_status} /></div>
                         </dl>
                     </section>
 
@@ -102,9 +111,9 @@ export default async function OrderPage({ params }) {
                         <dl className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-3 text-sm">
                             <div><dt className="text-stone-500">Name</dt><dd className="font-bold">{order.customer_name}{order.user && <Link href={`/admin/customers/${order.user.id}`} className="ml-2 text-xs text-heritage-gold hover:underline">account</Link>}</dd></div>
                             <div><dt className="text-stone-500">Phone</dt><dd><a href={`tel:${order.customer_phone}`} className="font-bold hover:underline">{order.customer_phone}</a></dd></div>
-                            <div><dt className="text-stone-500">Email</dt><dd>{order.customer_email || "—"}</dd></div>
+                            <div><dt className="text-stone-500">Email</dt><dd className="break-words">{order.customer_email ? <a href={`mailto:${order.customer_email}`} className="hover:underline">{order.customer_email}</a> : "—"}</dd></div>
                             <div><dt className="text-stone-500">Delivery area</dt><dd>{SHIPPING_AREAS[order.shipping_area] ?? "—"}</dd></div>
-                            <div className="sm:col-span-2"><dt className="text-stone-500">Address</dt><dd className="whitespace-pre-line">{order.shipping_address || "—"}{order.city ? `, ${order.city}` : ""}</dd></div>
+                            <div className="sm:col-span-2"><dt className="text-stone-500">Address</dt><dd className="whitespace-pre-line">{[order.shipping_address, suburbLine(order)].filter(Boolean).join("\n") || "—"}</dd></div>
                         </dl>
                     </section>
                 </div>

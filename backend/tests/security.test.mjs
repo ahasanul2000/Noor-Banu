@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { execFile } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import bcrypt from "bcryptjs";
-import { adminSession, call, createAdmin, DATABASE_URL, db, get, insert, one, post, PROXY_SECRET, put, resetDb } from "./helpers.mjs";
+import { adminSession, call, createAdmin, CUSTOMER, DATABASE_URL, db, get, insert, one, post, PROXY_SECRET, put, resetDb } from "./helpers.mjs";
 
 beforeEach(resetDb);
 after(() => db.end());
@@ -123,10 +123,7 @@ describe("passwords and sessions", () => {
 
 describe("orders", () => {
     let product;
-    const order = (overrides = {}) => ({
-        customer_name: "Rahima", customer_phone: "01712345678", shipping_address: "House 1, Road 2",
-        city: "Dhaka", shipping_area: "inside_dhaka", items: [{ product_id: product.id, quantity: 1 }], ...overrides,
-    });
+    const order = (overrides = {}) => ({ ...CUSTOMER, items: [{ product_id: product.id, quantity: 1 }], ...overrides });
     const track = (number, phone) => get(`/api/orders/track?order_number=${encodeURIComponent(number)}&phone=${encodeURIComponent(phone)}`);
 
     beforeEach(async () => {
@@ -155,26 +152,26 @@ describe("orders", () => {
 
     test("an order can't be found by counting", async () => {
         const { order_number } = (await post("/api/orders", order())).body.data;
-        const { body } = await track(` ${order_number} `, "+880 1712-345678");
-        assert.equal(body.data.shipping_address, "House 1, Road 2");
-        assert.equal((await track("NB000001", "01712345678")).status, 404);
-        assert.equal((await track("NB000001-22222", "01712345678")).status, 404);
+        const { body } = await track(` ${order_number} `, "+61 412 345 678");
+        assert.equal(body.data.shipping_address, CUSTOMER.shipping_address);
+        assert.equal((await track("NB000001", "0412345678")).status, 404);
+        assert.equal((await track("NB000001-22222", "0412345678")).status, 404);
     });
 
     test("old order numbers don't show who ordered or where they live", async () => {
         await post("/api/orders", order());
         await db.query("UPDATE orders SET order_number = 'NB000001'");
-        const res = await track("NB000001", "01712345678");
+        const res = await track("NB000001", "0412345678");
         assert.equal(res.status, 200);
         assert.equal(res.body.data.status, "pending");
-        for (const field of ["customer_name", "shipping_address", "city"]) assert.equal(res.body.data[field], null, field);
+        for (const field of ["customer_name", "shipping_address", "city", "state", "postcode"]) assert.equal(res.body.data[field], null, field);
     });
 
     test("an order without a phone number can't be tracked", async () => {
         const { order_number } = (await post("/api/orders", order())).body.data;
         for (const stored of [null, "", "n/a", "12"]) {
             await db.query("UPDATE orders SET customer_phone = $1", [stored]);
-            for (const phone of ["abc", "0", "12", "01712345678"]) assert.equal((await track(order_number, phone)).status, 404, `${stored} / ${phone}`);
+            for (const phone of ["abc", "0", "12", "0412345678"]) assert.equal((await track(order_number, phone)).status, 404, `${stored} / ${phone}`);
         }
     });
 
