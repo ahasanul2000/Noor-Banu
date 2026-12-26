@@ -11,6 +11,13 @@ export function StripeCardForm({ amountLabel, returnUrl, onPaid, onCancel }) {
     const elements = useElements();
     const [error, setError] = useState(null);
     const [processing, setProcessing] = useState(false);
+    const [cancelling, setCancelling] = useState(false);
+
+    const cancel = async () => {
+        setCancelling(true);
+        await onCancel();
+        setCancelling(false);
+    };
 
     const pay = async (e) => {
         e.preventDefault();
@@ -25,7 +32,11 @@ export function StripeCardForm({ amountLabel, returnUrl, onPaid, onCancel }) {
         });
 
         if (err) {
-            setError(err.message || "Your payment could not be completed. Please try another card.");
+            // The server cancels a payment that stays open too long (its items go back on sale).
+            const expired = err.payment_intent?.status === "canceled";
+            setError(expired
+                ? "This payment was open for too long and has been cancelled. You haven't been charged. Please close it and try again."
+                : err.message || "Your payment could not be completed. Please try another card.");
             setProcessing(false);
             return;
         }
@@ -47,7 +58,7 @@ export function StripeCardForm({ amountLabel, returnUrl, onPaid, onCancel }) {
 
             <button
                 type="submit"
-                disabled={!stripe || processing}
+                disabled={!stripe || processing || cancelling}
                 className="w-full py-4 min-h-[56px] bg-heritage-gold text-white uppercase tracking-widest text-xs font-bold hover:bg-emerald-royal transition-all shadow-lg flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
             >
                 {processing ? (
@@ -59,11 +70,11 @@ export function StripeCardForm({ amountLabel, returnUrl, onPaid, onCancel }) {
 
             <button
                 type="button"
-                onClick={onCancel}
-                disabled={processing}
+                onClick={cancel}
+                disabled={processing || cancelling}
                 className="w-full text-xs text-emerald-royal/60 hover:text-emerald-royal underline disabled:opacity-50"
             >
-                Cancel and choose another method
+                {cancelling ? "Cancelling…" : "Cancel and choose another method"}
             </button>
         </form>
     );

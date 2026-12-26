@@ -64,18 +64,22 @@ export function validate(input, rules, messages = {}) {
     return out;
 }
 
+// The most pieces in one order. Orders hold stock before anybody has paid, so without a limit
+// one visitor could empty the shop. Bigger orders go through the shop itself.
+export const MAX_UNITS = 20;
+
 const ITEM_RULES = {
-    product_id: { required: true, integer: true },
+    product_id: { required: true, integer: true, min: 1, max: 2147483647 }, // the largest id Postgres can hold
     size: { string: true, max: 50 },
     color: { string: true, max: 50 },
-    quantity: { required: true, integer: true, min: 1, max: 100 },
+    quantity: { required: true, integer: true, min: 1 },
 };
 
 /** Validate the cart lines sent by checkout (items.N.field errors, like Laravel). */
 export function validateItems(items) {
     if (!Array.isArray(items) || items.length === 0) throw new ValidationError({ items: "The items field is required." });
     if (items.length > 50) throw new ValidationError({ items: "Too many items in the bag." });
-    return items.map((item, i) => {
+    const lines = items.map((item, i) => {
         try {
             return validate(item || {}, ITEM_RULES);
         } catch (e) {
@@ -85,6 +89,10 @@ export function validateItems(items) {
             throw new ValidationError(errors);
         }
     });
+    if (lines.reduce((sum, line) => sum + line.quantity, 0) > MAX_UNITS) {
+        throw new ValidationError({ items: `One order can have up to ${MAX_UNITS} pieces. Please contact us for a bigger order.` });
+    }
+    return lines;
 }
 
 /**

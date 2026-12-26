@@ -2,13 +2,13 @@ import { handle, HttpError, json, readJson } from "@/lib/server/http";
 import { placeOrder, SHIPPING_AREAS } from "@/lib/server/checkout";
 import { customerFromRequest } from "@/lib/server/auth";
 import { toCustomerArray } from "@/lib/server/orders";
-import { throttle } from "@/lib/server/rateLimit";
+import { throttleOrders } from "@/lib/server/rateLimit";
 import { getSetting } from "@/lib/server/settings";
 import { PHONE, validate, validateItems } from "@/lib/server/validate";
 
 // Cash on Delivery orders. Card orders go through /api/checkout/payment-intent.
 export const POST = handle(async (request) => {
-    await throttle(request, "orders", 10);
+    await throttleOrders(request);
     if ((await getSetting("cod_enabled", "1")) === "0") {
         throw new HttpError(403, "Cash on Delivery is not available. Please pay by card.");
     }

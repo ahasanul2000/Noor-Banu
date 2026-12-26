@@ -1,4 +1,4 @@
-import { prisma } from "@/lib/server/db";
+import { markOrderPaid } from "@/lib/server/orders";
 import { stripe } from "@/lib/server/stripe";
 
 // Stripe calls this after a payment. It must read the RAW body to verify the
@@ -24,20 +24,11 @@ export async function POST(request) {
     }
 
     try {
-        if (event.type === "payment_intent.succeeded") {
-            const intent = event.data.object;
-            await prisma.order.updateMany({
-                where: { payment_intent_id: intent.id },
-                data: { payment_status: "paid", status: "confirmed" },
-            });
-        } else if (event.type === "payment_intent.payment_failed") {
-            const intent = event.data.object;
-            await prisma.order.updateMany({
-                where: { payment_intent_id: intent.id },
-                data: { payment_status: "unpaid" },
-            });
-        }
-    } catch (err) {
+        // Events can come more than once and out of order. A failed payment needs nothing here:
+        // the order is still unpaid, and the customer can try another card.
+        if (event.type === "payment_intent.succeeded") await markOrderPaid(event.data.object.id);
+    } catch (error) {
+        console.error(`Stripe event ${event.id} failed:`, error);
         // Let Stripe retry on a transient database error.
         return Response.json({ error: "Handler error" }, { status: 500 });
     }

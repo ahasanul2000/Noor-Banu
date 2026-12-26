@@ -12,9 +12,18 @@ const inputClass =
     "w-full bg-white border border-emerald-royal/20 px-4 py-3.5 text-base md:text-sm text-emerald-royal outline-none focus:border-heritage-gold focus:ring-1 focus:ring-heritage-gold/40 placeholder:text-emerald-royal/30";
 const PHONE_RE = /^(\+?88)?01[3-9]\d{8}$/;
 
-/** Only allow redirects back into this site (e.g. ?next=/checkout). */
+/**
+ * Only allow redirects back into this site (e.g. ?next=/checkout). The browser's own URL parser
+ * decides, because it reads addresses like "/\evil.com" and "//evil.com" as another site.
+ */
 function safeNext(value) {
-    return value && value.startsWith("/") && !value.startsWith("//") ? value : "/account";
+    const site = "https://this-site.invalid";
+    try {
+        const url = new URL(value, site);
+        // "/.//evil.com" stays on this site but has the path "//evil.com".
+        if (value.startsWith("/") && url.origin === site) return url.pathname.replace(/^\/+/, "/") + url.search + url.hash;
+    } catch { /* missing or not an address */ }
+    return "/account";
 }
 
 export function Field({ id, label, error, hint, required, children }) {
@@ -90,7 +99,7 @@ export function AuthForm({ mode }) {
         if (isRegister) {
             if (!form.name.trim()) errs.name = "Please enter your name.";
             if (!PHONE_RE.test(form.phone.replace(/[\s-]/g, ""))) errs.phone = "Please enter a valid Bangladeshi mobile number (e.g. 01712345678).";
-            if (form.password.length < 6) errs.password = "Password must be at least 6 characters.";
+            if (form.password.trim().length < 8) errs.password = "Password must be at least 8 characters.";
             if (form.password !== form.password_confirmation) errs.password_confirmation = "Passwords do not match.";
         } else {
             if (!form.login.trim()) errs.login = "Enter your mobile number or email.";
@@ -178,7 +187,7 @@ export function AuthForm({ mode }) {
                         </Field>
                     )}
 
-                    <Field id="password" label="Password" required error={errors.password} hint={isRegister ? "At least 6 characters." : undefined}>
+                    <Field id="password" label="Password" required error={errors.password} hint={isRegister ? "At least 8 characters." : undefined}>
                         <PasswordInput id="password" value={form.password} onChange={setField("password")} error={errors.password}
                             autoComplete={isRegister ? "new-password" : "current-password"} />
                     </Field>

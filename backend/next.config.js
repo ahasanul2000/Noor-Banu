@@ -17,6 +17,8 @@ const nextConfig = {
     },
     async headers() {
         return [
+            // Browsers must not guess a file's type (e.g. run an uploaded image as a page).
+            { source: "/:path*", headers: [{ key: "X-Content-Type-Options", value: "nosniff" }] },
             {
                 // Public storefront API (customers authenticate with a Bearer token, not cookies).
                 source: "/api/:path*",

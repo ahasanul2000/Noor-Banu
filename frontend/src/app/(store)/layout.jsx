@@ -78,23 +78,6 @@ export const metadata = {
             'max-snippet': -1,
         },
     },
-    // Resource Hinting for Core Vitals
-    other: {
-        'preconnect': [
-            'https://assets0.mirraw.com',
-            'https://cdn11.bigcommerce.com',
-            'https://www.mohifashion.com',
-            'https://encrypted-tbn0.gstatic.com',
-            'https://storage.googleapis.com'
-        ],
-        'dns-prefetch': [
-            'https://assets0.mirraw.com',
-            'https://cdn11.bigcommerce.com',
-            'https://www.mohifashion.com',
-            'https://encrypted-tbn0.gstatic.com',
-            'https://storage.googleapis.com'
-        ]
-    }
 };
 
 export default function RootLayout({ children }) {

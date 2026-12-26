@@ -58,7 +58,7 @@ describe("customer accounts", () => {
         const res = await get("/api/account/orders", { token });
         assert.equal(res.status, 200);
         assert.equal(res.body.meta.total, 1);
-        assert.equal(res.body.data[0].order_number, "NB000001");
+        assert.match(res.body.data[0].order_number, /^NB000001-/);
     });
 
     test("staff can't sign in to the storefront", async () => {

@@ -247,7 +247,19 @@ function CheckoutForm({ onPlaced }) {
         onPlaced(res.data);
     };
 
-    return (
+    // Closing the card form cancels the unpaid order, so its items go back on sale straight away.
+    // (If this request fails, the server does the same by itself after a while.)
+    const cancelCard = async () => {
+        const res = await api.cancelPaymentIntent(cardClientSecret);
+        if (["paid", "processing"].includes(res.data?.status)) {
+            onPlaced(cardOrder); // the payment had already gone through
+            return;
+        }
+        setCardClientSecret(null);
+        setCardOrder(null);
+    };
+
+    return (<>
         <form onSubmit={handleSubmit} noValidate className="grid grid-cols-1 lg:grid-cols-5 gap-8 md:gap-12 items-start">
             <div className="lg:col-span-3 space-y-8">
                 {(formMessage || generalErrors.length > 0) && (
@@ -622,28 +634,29 @@ function CheckoutForm({ onPlaced }) {
                     </p>
                 </div>
             </aside>
-
-            {cardClientSecret && stripePromise && (
-                <div className="fixed inset-0 z-[100] flex items-center justify-center bg-emerald-royal/40 backdrop-blur-sm p-4" role="dialog" aria-modal="true" aria-label="Card payment">
-                    <div className="w-full max-w-md bg-white shadow-2xl border border-heritage-gold/20 p-6 md:p-8 max-h-[90vh] overflow-y-auto">
-                        <div className="flex items-center justify-between mb-5">
-                            <h2 className="text-lg font-bold text-emerald-royal">Pay by card</h2>
-                            <span className="text-sm font-bold text-emerald-royal tabular-nums">{formatPrice(total)}</span>
-                        </div>
-                        <Elements stripe={stripePromise} options={{ clientSecret: cardClientSecret, appearance: { theme: "stripe" } }}>
-                            <StripeCardForm
-                                amountLabel={formatPrice(total)}
-                                returnUrl={typeof window !== "undefined" ? `${window.location.origin}/checkout/success?order=${encodeURIComponent(cardOrder?.order_number ?? "")}` : "/checkout/success"}
-                                onPaid={() => onPlaced(cardOrder)}
-                                onCancel={() => { setCardClientSecret(null); setCardOrder(null); }}
-                            />
-                        </Elements>
-                        <p className="mt-4 text-[11px] text-center text-emerald-royal/50">Test mode — use card 4242 4242 4242 4242, any future date and CVC.</p>
-                    </div>
-                </div>
-            )}
         </form>
-    );
+
+        {/* Not inside the form above: browsers reload the page, without paying, when a form inside another form is submitted. */}
+        {cardClientSecret && stripePromise && (
+            <div className="fixed inset-0 z-[100] flex items-center justify-center bg-emerald-royal/40 backdrop-blur-sm p-4" role="dialog" aria-modal="true" aria-label="Card payment">
+                <div className="w-full max-w-md bg-white shadow-2xl border border-heritage-gold/20 p-6 md:p-8 max-h-[90vh] overflow-y-auto">
+                    <div className="flex items-center justify-between mb-5">
+                        <h2 className="text-lg font-bold text-emerald-royal">Pay by card</h2>
+                        <span className="text-sm font-bold text-emerald-royal tabular-nums">{formatPrice(total)}</span>
+                    </div>
+                    <Elements stripe={stripePromise} options={{ clientSecret: cardClientSecret, appearance: { theme: "stripe" } }}>
+                        <StripeCardForm
+                            amountLabel={formatPrice(total)}
+                            returnUrl={typeof window !== "undefined" ? `${window.location.origin}/checkout/success?order=${encodeURIComponent(cardOrder?.order_number ?? "")}` : "/checkout/success"}
+                            onPaid={() => onPlaced(cardOrder)}
+                            onCancel={cancelCard}
+                        />
+                    </Elements>
+                    <p className="mt-4 text-[11px] text-center text-emerald-royal/50">Test mode — use card 4242 4242 4242 4242, any future date and CVC.</p>
+                </div>
+            </div>
+        )}
+    </>);
 }
 
 export default function CheckoutPage() {

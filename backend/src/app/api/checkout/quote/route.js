@@ -1,4 +1,6 @@
+import { after } from "next/server";
 import { handle, json, readJson } from "@/lib/server/http";
+import { releaseUnpaidCardOrders } from "@/lib/server/cardOrders";
 import { lineForJson, quote, SHIPPING_AREAS } from "@/lib/server/checkout";
 import { throttle } from "@/lib/server/rateLimit";
 import { validate, validateItems } from "@/lib/server/validate";
@@ -6,6 +8,7 @@ import { validate, validateItems } from "@/lib/server/validate";
 /** Server-side price check for the checkout page (subtotal, coupon, shipping, total). */
 export const POST = handle(async (request) => {
     await throttle(request, "quote", 60);
+    after(releaseUnpaidCardOrders);
     const body = await readJson(request);
     const items = validateItems(body.items);
     const data = validate(body, {

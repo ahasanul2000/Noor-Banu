@@ -1,6 +1,6 @@
 "use client";
 
-import React, { Suspense, useState } from "react";
+import React, { Suspense, useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -9,6 +9,7 @@ import { Banknote, Check, CheckCircle2, Copy, Loader2, MapPin, PackageCheck, Pho
 import { Navbar } from "@/components/layout/Navbar";
 import { Footer } from "@/components/layout/Footer";
 import { useStore } from "@/context/StoreContext";
+import { api } from "@/lib/api";
 import { formatPrice, getOptimizedImage } from "@/lib/utils";
 
 const AREA_LABELS = { inside_dhaka: "Metro", outside_dhaka: "Regional" };
@@ -193,6 +194,25 @@ function Confirmation({ orderNumber }) {
     );
 }
 
+/** The customer came back from their bank's page without having paid. */
+function PaymentFailed({ clientSecret }) {
+    // Cancel the unpaid order, so its items are free again for the next try.
+    useEffect(() => {
+        if (clientSecret) api.cancelPaymentIntent(clientSecret);
+    }, [clientSecret]);
+
+    return (
+        <div className="text-center py-20 px-6 bg-white shadow-xl border border-heritage-gold/20" role="alert">
+            <p className="text-lg text-emerald-royal mb-2 font-serif">Your payment didn&apos;t go through.</p>
+            <p className="text-sm text-emerald-royal/60 mb-8">You haven&apos;t been charged, and your bag is just as you left it.</p>
+            <div className="flex flex-col sm:flex-row gap-4 justify-center">
+                <Link href="/checkout" className={primaryBtn}>Try again</Link>
+                <Link href="/cart" className={secondaryBtn}>Back to bag</Link>
+            </div>
+        </div>
+    );
+}
+
 function SuccessContent() {
     const searchParams = useSearchParams();
     const { hydrated } = useStore();
@@ -204,6 +224,10 @@ function SuccessContent() {
                 <Loader2 className="animate-spin text-heritage-gold" size={32} aria-label="Loading your order" />
             </div>
         );
+    }
+    // Payment methods that leave this site return here either way, and Stripe adds how it went.
+    if (searchParams.get("redirect_status") === "failed") {
+        return <PaymentFailed clientSecret={searchParams.get("payment_intent_client_secret")} />;
     }
     return <Confirmation key={orderNumber} orderNumber={orderNumber} />;
 }

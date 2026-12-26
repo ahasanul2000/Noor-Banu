@@ -57,10 +57,13 @@ export async function listProducts(params = {}) {
     return meta ? { data, meta } : { data };
 }
 
+/** A number that can be a row's id (Postgres refuses larger ones with an error). */
+const isId = (value) => /^\d+$/.test(String(value)) && Number(value) <= 2147483647;
+
 /** Accepts either a numeric id or a slug. */
 export async function findProduct(idOrSlug) {
     const key = String(idOrSlug);
-    const where = /^\d+$/.test(key) ? { id: Number(key) } : { slug: key };
+    const where = isId(key) ? { id: Number(key) } : { slug: key };
     const product = await prisma.product.findFirst({ where: { ...where, is_active: true }, include: withCategory });
     return product ? present([product])[0] : null;
 }
@@ -76,7 +79,7 @@ const shuffle = (list) => {
 
 /** Up to 4 products from the same category, topped up with random others. */
 export async function relatedProducts(id) {
-    const product = /^\d+$/.test(String(id)) ? await prisma.product.findUnique({ where: { id: Number(id) } }) : null;
+    const product = isId(id) ? await prisma.product.findUnique({ where: { id: Number(id) } }) : null;
     if (!product) return [];
     const same = shuffle(await prisma.product.findMany({
         where: { is_active: true, category_id: product.category_id, NOT: { id: product.id } },
@@ -95,7 +98,7 @@ export async function productsByIds(idsParam) {
     const ids = String(idsParam ?? "")
         .split(",")
         .map((s) => s.trim())
-        .filter((s) => /^\d+$/.test(s))
+        .filter(isId)
         .map(Number)
         .slice(0, 100);
     if (!ids.length) return [];

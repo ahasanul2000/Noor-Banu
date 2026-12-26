@@ -174,9 +174,10 @@ function OrderDetails({ order }) {
                             <MapPin size={18} className="text-heritage-gold" aria-hidden="true" /> Delivery to
                         </h3>
                         <address className="not-italic text-sm text-emerald-royal/80 leading-relaxed">
-                            <strong className="text-emerald-royal">{order.customer_name}</strong><br />
-                            {order.shipping_address}<br />
-                            {order.city}{order.shipping_area ? ` · ${AREA_LABELS[order.shipping_area] || order.shipping_area}` : ""}
+                            {/* Older orders come without the name and address (see the backend's orders/track). */}
+                            {order.customer_name && <><strong className="text-emerald-royal">{order.customer_name}</strong><br /></>}
+                            {order.shipping_address && <>{order.shipping_address}<br /></>}
+                            {[order.city, AREA_LABELS[order.shipping_area] || order.shipping_area].filter(Boolean).join(" · ")}
                         </address>
                     </section>
                 </div>
@@ -249,7 +250,7 @@ function TrackOrder({ initialOrder, initialPhone }) {
                             value={orderNumber}
                             onChange={(e) => setOrderNumber(e.target.value)}
                             className={cn(inputClass, "uppercase")}
-                            placeholder="e.g. NB000123"
+                            placeholder="e.g. NB000123-7K4QX"
                         />
                     </div>
                     <div>
@@ -280,7 +281,7 @@ function TrackOrder({ initialOrder, initialPhone }) {
                     {loading ? "Finding your order…" : "Track order"}
                 </button>
                 <p className="mt-4 text-xs text-center text-emerald-royal/50">
-                    Use the phone number you placed the order with. Your order number is on your confirmation page (e.g. NB000123).
+                    Use the phone number you placed the order with. Your order number is on your confirmation page (e.g. NB000123-7K4QX).
                 </p>
                 <AnimatePresence>
                     {error && (

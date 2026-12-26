@@ -1,5 +1,6 @@
 import "server-only";
 import { prisma } from "./db";
+import { cleanHtml } from "./html";
 import { HttpError, ValidationError } from "./http";
 import { normaliseProductRows, slugify, uniqueSlug } from "./products";
 import { plain } from "./serialize";
@@ -28,6 +29,7 @@ function readFields(resource, body) {
         if (field.readOnly) continue;
         const { name, label } = field;
         let value = body[name];
+        if (field.type === "richtext") value = cleanHtml(value);
         if (typeof value === "string") value = value.trim();
 
         switch (field.type) {
@@ -195,7 +197,10 @@ export async function listResource(key, { q = "", page = 1 } = {}) {
 export async function findResource(key, id) {
     const resource = resourceOrFail(key);
     const row = await delegate(resource).findUnique({ where: { id } });
-    return row ? plain(row) : null;
+    if (!row) return null;
+    // The editor shows this HTML inside the admin panel.
+    for (const field of resource.fields) if (field.type === "richtext") row[field.name] = cleanHtml(row[field.name]);
+    return plain(row);
 }
 
 /** Options for every relation field used by this section's form. */

@@ -9,13 +9,18 @@
  * `demo_seeded` site setting and stops if that is already there.
  * Images are stored as "demo/<file>" paths (public/uploads/demo). For the live site, run
  * `npm run db:images-to-blob` afterwards to move them to Vercel Blob.
+ *
+ * The demo password and coupon codes are in this file for anyone to read, so in an online database
+ * the demo customers get a random password and the coupons start switched off.
  */
 import "dotenv/config";
+import { randomBytes } from "node:crypto";
 import bcrypt from "bcryptjs";
 import pg from "pg";
 
 const db = new pg.Client({ connectionString: process.env.DATABASE_URL });
 await db.connect();
+const isLocal = ["localhost", "127.0.0.1", "::1"].includes(db.host) || db.host.startsWith("/");
 
 const one = async (sql, params = []) => (await db.query(sql, params)).rows[0];
 const all = async (sql, params = []) => (await db.query(sql, params)).rows;
@@ -198,16 +203,16 @@ try {
 
     // ---------- Coupons ----------
     const COUPONS = [
-        { code: "EID25", type: "percent", value: 25, min_order_amount: 5000, max_discount: 1500, usage_limit: 200, is_active: true, expires_at: new Date(Date.now() + 45 * DAY) },
-        { code: "BRIDAL5000", type: "fixed", value: 5000, min_order_amount: 30000, max_discount: null, usage_limit: 50, is_active: true },
-        { code: "PUJA15", type: "percent", value: 15, min_order_amount: 3000, max_discount: 1000, usage_limit: null, is_active: true, expires_at: new Date(Date.now() - 10 * DAY) },
+        { code: "EID25", type: "percent", value: 25, min_order_amount: 5000, max_discount: 1500, usage_limit: 200, is_active: isLocal, expires_at: new Date(Date.now() + 45 * DAY) },
+        { code: "BRIDAL5000", type: "fixed", value: 5000, min_order_amount: 30000, max_discount: null, usage_limit: 50, is_active: isLocal },
+        { code: "PUJA15", type: "percent", value: 15, min_order_amount: 3000, max_discount: 1000, usage_limit: null, is_active: isLocal, expires_at: new Date(Date.now() - 10 * DAY) },
     ];
     for (const c of COUPONS) {
         if (!(await one("SELECT 1 FROM coupons WHERE code = $1", [c.code]))) await insert("coupons", c);
     }
 
     // ---------- Customers ----------
-    const password = await bcrypt.hash("demo1234", 10);
+    const password = await bcrypt.hash(isLocal ? "demo1234" : randomBytes(24).toString("base64url"), 12);
     const CUSTOMERS = [
         ["Nusrat Jahan", "01711000101", "nusrat@example.com", "House 12, Road 7, Dhanmondi", "Dhaka", "inside_dhaka"],
         ["Farzana Akter", "01811000202", "farzana@example.com", "45 GEC Circle", "Chattogram", "outside_dhaka"],

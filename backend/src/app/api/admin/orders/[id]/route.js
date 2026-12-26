@@ -1,10 +1,11 @@
 import { handle, HttpError, json, readJson } from "@/lib/server/http";
 import { requireAdmin } from "@/lib/server/auth";
+import { closeCardPayment } from "@/lib/server/cardOrders";
 import { updateOrder } from "@/lib/server/orders";
 import { findOrder } from "@/lib/server/adminQueries";
 import { plain } from "@/lib/server/serialize";
 import { validate } from "@/lib/server/validate";
-import { ORDER_STATUSES, PAYMENT_STATUSES } from "@/lib/orderStatus";
+import { ORDER_STATUSES, PAYMENT_STATUSES, RESTOCKED_STATUSES } from "@/lib/orderStatus";
 
 export const GET = handle(async (request, { params }) => {
     await requireAdmin(request);
@@ -38,7 +39,16 @@ export const PATCH = handle(async (request, { params }) => {
     const sent = Object.fromEntries(Object.entries(rules).filter(([k]) => Object.hasOwn(body, k)));
     const data = validate(body, sent);
 
-    const order = await updateOrder(Number(id), data);
-    if (!order) throw new HttpError(404, "Order not found.");
-    return json({ message: `Order ${order.order_number} updated.`, data: plain(order) });
+    const result = await updateOrder(Number(id), data);
+    if (!result) throw new HttpError(404, "Order not found.");
+
+    const { order, nowCod } = result;
+    let message = `Order ${order.order_number} updated.`;
+    if (nowCod) message += " Its card payment was cancelled, so it is now Cash on Delivery.";
+    // The customer may still have the card form open.
+    if (RESTOCKED_STATUSES.includes(order.status) && (await closeCardPayment(order))) {
+        order.payment_status = "paid";
+        message += " The customer had already paid by card, so please refund them in Stripe.";
+    }
+    return json({ message, data: plain(order) });
 });

@@ -1,3 +1,4 @@
+import { randomInt } from "node:crypto";
 import { Prisma } from "@/generated/prisma/client";
 import { prisma } from "./db";
 import { ValidationError } from "./http";
@@ -23,7 +24,7 @@ export async function shippingCost(area, amount, client = prisma) {
 export async function quote(items, couponCode, area, { tx = prisma, lock = false } = {}) {
     const ids = [...new Set(items.map((i) => i.product_id))];
     if (lock && ids.length) {
-        await tx.$queryRaw`SELECT id FROM products WHERE id IN (${Prisma.join(ids)}) FOR UPDATE`;
+        await tx.$queryRaw`SELECT id FROM products WHERE id IN (${Prisma.join(ids)}) ORDER BY id FOR UPDATE`;
     }
     const products = new Map(
         (await tx.product.findMany({ where: { id: { in: ids } } })).map((p) => [p.id, p])
@@ -161,4 +162,14 @@ export async function placeOrder(customer, items, couponCode, { paymentMethod = 
     });
 }
 
-export const orderNumber = (id) => `NB${String(id).padStart(6, "0")}`;
+// No 0/O, 1/I/L: customers read these aloud and type them in.
+const ENDING_CHARS = "23456789ABCDEFGHJKMNPQRSTUVWXYZ";
+
+/**
+ * NB000123-7K4QX. The number and a phone number are enough to see an order, so the random ending
+ * stops people from finding other customers' orders by counting.
+ */
+export function orderNumber(id) {
+    const ending = Array.from({ length: 5 }, () => ENDING_CHARS[randomInt(ENDING_CHARS.length)]).join("");
+    return `NB${String(id).padStart(6, "0")}-${ending}`;
+}

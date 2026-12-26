@@ -1,4 +1,4 @@
 import { handle, json } from "@/lib/server/http";
-import { getSettingsMap } from "@/lib/server/settings";
+import { getPublicSettings } from "@/lib/server/settings";
 
-export const GET = handle(async () => json({ data: await getSettingsMap() }));
+export const GET = handle(async () => json({ data: await getPublicSettings() }));

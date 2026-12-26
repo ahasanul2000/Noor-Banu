@@ -232,7 +232,7 @@ function PasswordTab() {
             <Field id="current_password" label="Current password" required error={errors.current_password}>
                 <PasswordInput id="current_password" value={form.current_password} onChange={setField("current_password")} error={errors.current_password} autoComplete="current-password" />
             </Field>
-            <Field id="new_password" label="New password" required error={errors.password} hint="At least 6 characters.">
+            <Field id="new_password" label="New password" required error={errors.password} hint="At least 8 characters.">
                 <PasswordInput id="new_password" value={form.password} onChange={setField("password")} error={errors.password} autoComplete="new-password" />
             </Field>
             <Field id="password_confirmation" label="Confirm new password" required error={errors.password_confirmation}>

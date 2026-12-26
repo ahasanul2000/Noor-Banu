@@ -50,7 +50,7 @@ describe("checkout", () => {
         assert.equal(res.body.data.total, 2130);
         assert.equal(res.body.data.payment_method, "cod");
         assert.equal(await sizeStock(kurti.id, "M"), 1);
-        assert.equal((await one("SELECT order_number FROM orders")).order_number, "NB000001");
+        assert.match((await one("SELECT order_number FROM orders")).order_number, /^NB000001-[2-9A-HJKMNP-Z]{5}$/);
     });
 
     test("sale price and free shipping threshold apply", async () => {
@@ -114,12 +114,14 @@ describe("checkout", () => {
         const res = await post("/api/orders", customer({ items: [{ product_id: kurti.id, size: "M", quantity: 1 }] }));
         assert.equal(res.status, 201);
 
-        let track = await get("/api/orders/track?order_number=nb000001&phone=%2B8801712345678");
+        const number = res.body.data.order_number;
+        let track = await get(`/api/orders/track?order_number=${number.toLowerCase()}&phone=%2B8801712345678`);
         assert.equal(track.status, 200);
         assert.equal(track.body.data.status, "pending");
+        assert.equal(track.body.data.shipping_address, "House 1, Road 2");
         assert.equal(track.body.data.admin_note, undefined);
 
-        track = await get("/api/orders/track?order_number=NB000001&phone=01811111111");
+        track = await get(`/api/orders/track?order_number=${number}&phone=01811111111`);
         assert.equal(track.status, 404);
     });
 

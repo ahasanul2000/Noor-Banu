@@ -149,6 +149,8 @@ export const api = {
     placeOrder: (body) => requestApi('orders', { method: 'POST', body }),
     /** Card checkout: creates the order and returns a Stripe client_secret to confirm payment. */
     createPaymentIntent: (body) => requestApi('checkout/payment-intent', { method: 'POST', body }),
+    /** The customer closed the card form. Resolves to { data: { status } }: "cancelled", "paid" or "processing". */
+    cancelPaymentIntent: (clientSecret) => requestApi('checkout/payment-intent/cancel', { method: 'POST', body: { client_secret: clientSecret } }),
     trackOrder: (orderNumber, phone) => requestApi(`orders/track${toQuery({ order_number: orderNumber, phone })}`),
     // Customer accounts
     register: (body) => requestApi('auth/register', { method: 'POST', body }),
