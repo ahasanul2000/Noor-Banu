@@ -104,6 +104,7 @@
     background: #fff;
     border: 1px solid #e7e5e4;
     border-radius: 1rem;
+    content-visibility: visible; /* the shop skips sections that are off screen; forms must not jump */
 }
 
 .admin-table {
@@ -133,6 +134,19 @@
 
 .admin-table tbody tr:hover {
     background: #fdfcfa;
+}
+
+/* The buttons of each row stay in view when the table is wider than the screen. */
+@media (min-width: 640px) {
+    .admin-table .admin-row-actions {
+        position: sticky;
+        right: 0;
+        box-shadow: -12px 0 12px -12px rgba(0, 0, 0, 0.18);
+    }
+
+    .admin-table td.admin-row-actions {
+        background: #fff;
+    }
 }
 
 .admin-badge {

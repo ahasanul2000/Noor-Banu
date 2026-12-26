@@ -57,7 +57,7 @@ export default async function OrderPage({ params }) {
                                         <tr key={item.id}>
                                             <td>
                                                 <span className="flex items-center gap-3">
-                                                    <img src={getOptimizedImage(item.product_image)} alt="" className="w-10 h-12 rounded-md object-cover bg-stone-100" />
+                                                    <img src={getOptimizedImage(item.product_image)} alt="" className="w-10 max-w-none h-12 rounded-md object-cover bg-stone-100" />
                                                     {item.product_id ? (
                                                         <Link href={`/admin/products/${item.product_id}`} className="font-bold hover:underline">{item.product_name}</Link>
                                                     ) : (

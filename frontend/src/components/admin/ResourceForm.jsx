@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ChevronLeft, Loader2 } from "lucide-react";
@@ -37,16 +37,6 @@ export function ResourceForm({ resourceKey, row, options = {} }) {
     const [errors, setErrors] = useState({});
     const [notice, setNotice] = useState("");
     const [busy, setBusy] = useState(false);
-    const tabs = resource.tabs ?? null;
-    const [tab, setTab] = useState(tabs?.[0]);
-
-    const errorTabs = useMemo(() => {
-        const set = new Set();
-        for (const f of resource.fields) {
-            if (Object.keys(errors).some((k) => k === f.name || k.startsWith(`${f.name}.`))) set.add(f.tab);
-        }
-        return set;
-    }, [errors, resource.fields]);
 
     const set = (name, v) => setValues((s) => ({ ...s, [name]: v }));
 
@@ -67,18 +57,11 @@ export function ResourceForm({ resourceKey, row, options = {} }) {
         if (!res.ok) {
             setErrors(res.errors || {});
             setNotice(firstError(res));
-            // Jump to the first tab with a problem.
-            if (tabs) {
-                const bad = resource.fields.find((f) => Object.keys(res.errors || {}).some((k) => k === f.name || k.startsWith(`${f.name}.`)));
-                if (bad) setTab(bad.tab);
-            }
             return;
         }
         router.push(`/admin/${resourceKey}`);
         router.refresh();
     }
-
-    const visible = tabs ? resource.fields.filter((f) => f.tab === tab) : resource.fields;
 
     return (
         <form onSubmit={submit} noValidate className="space-y-5">
@@ -103,28 +86,8 @@ export function ResourceForm({ resourceKey, row, options = {} }) {
             {notice && <p role="alert" className="rounded-lg bg-rose-50 text-rose-700 text-sm font-bold px-4 py-3">{notice}</p>}
 
             <div className="admin-card">
-                {tabs && (
-                    <div className="flex gap-1 overflow-x-auto border-b border-stone-200 px-3 pt-2" role="tablist">
-                        {tabs.map((t) => (
-                            <button
-                                key={t}
-                                type="button"
-                                role="tab"
-                                aria-selected={tab === t}
-                                onClick={() => setTab(t)}
-                                className={`shrink-0 px-4 py-2.5 text-sm font-bold border-b-2 -mb-px transition-colors ${
-                                    tab === t ? "border-heritage-gold text-stone-900" : "border-transparent text-stone-500 hover:text-stone-800"
-                                }`}
-                            >
-                                {t}
-                                {errorTabs.has(t) && <span className="ml-1.5 inline-block w-2 h-2 rounded-full bg-rose-500" aria-label="has errors" />}
-                            </button>
-                        ))}
-                    </div>
-                )}
-
                 <div className="p-5 sm:p-6 grid sm:grid-cols-2 gap-x-5 gap-y-5">
-                    {visible.map((f) => {
+                    {resource.fields.map((f) => {
                         const id = `f-${f.name}`;
                         const err = errors[f.name]?.[0];
                         const wide = !f.half;
@@ -182,7 +145,7 @@ function Field({ field: f, id, value, onChange, invalid, options, folder, errors
                     {f.type === "money" && <span className="absolute left-3 top-1/2 -translate-y-1/2 text-stone-400 text-sm">A$</span>}
                     <input
                         {...common}
-                        className={`admin-input ${f.type === "money" ? "pl-7" : ""}`}
+                        className={`admin-input ${f.type === "money" ? "!pl-9" : ""}`}
                         type="number"
                         inputMode="decimal"
                         step={f.step ?? (f.type === "money" ? "0.01" : "1")}

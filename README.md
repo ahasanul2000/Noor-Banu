@@ -170,6 +170,7 @@ to Australia.
 | `frontend/src/lib/contact.js`, `policy.js` | Contact details, delivery prices and return days for the pages |
 | `frontend/src/lib/adminApi.js` | Admin pages' server-side API client (passes the admin cookie on) |
 | `*/src/lib/admin/resources.js` | Fields and columns of each admin editor |
+| `frontend/src/components/admin/ProductForm.jsx` | The form for products (all other sections use `ResourceForm.jsx`) |
 | `*/src/lib/orderStatus.js` | Order and payment statuses, delivery areas and times, Australian states |
 | `*/src/lib/phone.js` | Phone numbers: which are valid, and one way to write them |
 

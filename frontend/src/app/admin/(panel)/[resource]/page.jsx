@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Check, Minus, Pencil, Plus, Search } from "lucide-react";
+import { Check, Copy, Minus, Pencil, Plus, Search } from "lucide-react";
 import { getResource } from "@/lib/admin/resources";
 import { adminGet } from "@/lib/adminApi";
 import { dateTime, pick, taka, totalStock } from "@/lib/admin/format";
@@ -17,7 +17,7 @@ function Cell({ column, row }) {
     const value = pick(row, column.key);
     switch (column.type) {
         case "image":
-            return value ? <img src={getOptimizedImage(value)} alt="" className="w-10 h-12 rounded-md object-cover bg-stone-100" /> : <span className="block w-10 h-12 rounded-md bg-stone-100" />;
+            return value ? <img src={getOptimizedImage(value)} alt="" className="w-10 max-w-none h-12 rounded-md object-cover bg-stone-100" /> : <span className="block w-10 h-12 rounded-md bg-stone-100" />;
         case "money":
             return <span className="tabular-nums">{value === null || value === undefined ? "—" : taka(value)}</span>;
         case "bool":
@@ -89,7 +89,7 @@ export default async function ResourceListPage({ params, searchParams }) {
                         <thead>
                             <tr>
                                 {resource.columns.map((c) => <th key={c.key}>{c.label ?? ""}</th>)}
-                                <th className="!text-right">Actions</th>
+                                <th className="admin-row-actions !text-right">Actions</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -104,9 +104,10 @@ export default async function ResourceListPage({ params, searchParams }) {
                                             )}
                                         </td>
                                     ))}
-                                    <td className="text-right whitespace-nowrap">
+                                    <td className="admin-row-actions text-right whitespace-nowrap">
                                         <span className="inline-flex gap-1.5">
                                             <Link href={`/admin/${key}/${row.id}`} className="admin-btn !px-2.5 !py-1.5" aria-label="Open"><Pencil size={14} /></Link>
+                                            {key === "products" && <Link href={`/admin/products/new?copy=${row.id}`} className="admin-btn !px-2.5 !py-1.5" aria-label={`Copy ${row.name}`} title="Add a similar product"><Copy size={14} /></Link>}
                                             <DeleteButton resource={key} id={row.id} label={`${resource.singular} “${pick(row, titleColumn.key) ?? row.id}”`} warning={key === "categories" ? "Deleting a category also deletes all of its products." : undefined} compact />
                                         </span>
                                     </td>
